@@ -5,6 +5,7 @@ import { memo, useMemo } from "react";
 import { code } from "@streamdown/code";
 import { createMathPlugin } from "@streamdown/math";
 import { Streamdown } from "streamdown";
+import remarkBreaks from "remark-breaks";
 import { normalizeMessageMarkdown } from "@/lib/markdown/normalize-message-markdown";
 
 const math = createMathPlugin({ singleDollarTextMath: true });
@@ -31,7 +32,10 @@ function PureMarkdownMessage({
 
   return (
     <div className={className} data-streaming={isStreaming ? "true" : "false"}>
-      <Streamdown plugins={allowMath ? streamdownPlugins : codeOnlyPlugins}>
+      <Streamdown
+        plugins={allowMath ? streamdownPlugins : codeOnlyPlugins}
+        remarkPlugins={[remarkBreaks]}
+      >
         {normalized}
       </Streamdown>
     </div>

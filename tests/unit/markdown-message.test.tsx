@@ -41,4 +41,20 @@ describe("MarkdownMessage", () => {
     expect(html).not.toContain("katex");
     expect(html).toContain("\\(x = 1\\)");
   });
+
+  it("renders single newlines within paragraphs as line breaks", () => {
+    const text = "Line one.\nLine two.";
+    
+    const html = renderToStaticMarkup(
+      <MarkdownMessage
+        text={text}
+        isStreaming={false}
+      />,
+    );
+
+    // Should contain a <br> tag or <br/> tag for the single newline
+    expect(html).toMatch(/<br\s*\/?>/);
+    // Should be in a single paragraph
+    expect(html).toMatch(/<p[>\s]/);
+  });
 });
