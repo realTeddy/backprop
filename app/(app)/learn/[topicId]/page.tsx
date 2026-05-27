@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { loadCurriculum } from "@/lib/curriculum/graph";
 import { PROJECTS } from "@/lib/curriculum/projects";
 import { buildTutorChatResumeState, type StoredTutorMessage } from "@/lib/ai/tutor-history";
+import { deserializeStoredTutorMessage } from "@/lib/ai/tutor-stored-message";
 import { decryptMessage } from "@/lib/crypto/conversations";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TutorChat } from "@/components/tutor-chat";
@@ -45,21 +46,28 @@ export default async function LearnTopicPage({
 
     storedMessages = (rows ?? []).map((row) => {
       let plaintext = "";
+      let parts: StoredTutorMessage["parts"] = [];
       try {
-        plaintext = decryptMessage({
-          ciphertext: Buffer.from(row.ciphertext_b64, "base64"),
-          nonce: Buffer.from(row.nonce_b64, "base64"),
-        });
+        const parsed = deserializeStoredTutorMessage(
+          decryptMessage({
+            ciphertext: Buffer.from(row.ciphertext_b64, "base64"),
+            nonce: Buffer.from(row.nonce_b64, "base64"),
+          }),
+        );
+        plaintext = parsed.plaintext;
+        parts = parsed.parts;
       } catch (err) {
         plaintext = `[previous message unavailable: ${
           err instanceof Error ? err.message : "decryption failed"
         }]`;
+        parts = [{ type: "text", text: plaintext, state: "done" }];
       }
 
       return {
         id: row.id,
         role: row.role,
         plaintext,
+        parts,
       };
     });
   }

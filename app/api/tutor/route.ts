@@ -17,6 +17,7 @@ import {
   type LearnerContext,
 } from "@/lib/ai/tutor-system-prompt";
 import { tutorInlinePyodideCapabilitySchema } from "@/lib/ai/tutor-inline-pyodide";
+import { serializeStoredTutorMessage } from "@/lib/ai/tutor-stored-message";
 import { encryptMessage } from "@/lib/crypto/conversations";
 
 export const runtime = "nodejs";
@@ -39,13 +40,6 @@ const RequestSchema = z.object({
     staticProjectRuntime: null,
   }),
 });
-
-function extractText(message: UIMessage): string {
-  return message.parts
-    .filter((p): p is { type: "text"; text: string } => p.type === "text")
-    .map((p) => p.text)
-    .join("");
-}
 
 export async function POST(req: Request) {
   try {
@@ -153,7 +147,6 @@ async function handle(req: Request) {
   }
 
   const lastUser = [...uiMessages].reverse().find((m) => m.role === "user");
-  const lastUserText = lastUser ? extractText(lastUser) : "";
 
   const modelMessages = await convertToModelMessages(uiMessages);
 
@@ -166,8 +159,13 @@ async function handle(req: Request) {
     onError({ error }) {
       console.error("[tutor] streamText error", error);
     },
-    async onFinish({ text }) {
-      if (!resolvedSessionId) return;
+  });
+
+  // Forward backend errors through the UI message stream so the client
+  // shows a real message instead of disconnecting silently.
+  return result.toUIMessageStreamResponse({
+    async onFinish({ responseMessage, isAborted }) {
+      if (!resolvedSessionId || isAborted) return;
       try {
         const inserts: Array<{
           session_id: string;
@@ -177,8 +175,8 @@ async function handle(req: Request) {
           provider?: string;
           model?: string;
         }> = [];
-        if (lastUserText) {
-          const enc = encryptMessage(lastUserText);
+        if (lastUser) {
+          const enc = encryptMessage(serializeStoredTutorMessage(lastUser.parts));
           inserts.push({
             session_id: resolvedSessionId,
             role: "user",
@@ -186,8 +184,11 @@ async function handle(req: Request) {
             nonce_b64: enc.nonce.toString("base64"),
           });
         }
-        if (text) {
-          const enc = encryptMessage(text);
+
+        if (responseMessage.parts.length > 0) {
+          const enc = encryptMessage(
+            serializeStoredTutorMessage(responseMessage.parts),
+          );
           inserts.push({
             session_id: resolvedSessionId,
             role: "assistant",
@@ -197,6 +198,7 @@ async function handle(req: Request) {
             model,
           });
         }
+
         if (inserts.length > 0) {
           await supabase.from("tutor_messages").insert(inserts);
         }
@@ -204,11 +206,6 @@ async function handle(req: Request) {
         console.error("[tutor] failed to persist messages", err);
       }
     },
-  });
-
-  // Forward backend errors through the UI message stream so the client
-  // shows a real message instead of disconnecting silently.
-  return result.toUIMessageStreamResponse({
     onError(error) {
       const e = error as Error;
       return e?.message ?? "Tutor request failed.";

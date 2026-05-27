@@ -4,6 +4,7 @@ export type StoredTutorMessage = {
   id: number | string;
   role: "user" | "assistant";
   plaintext: string;
+  parts?: UIMessage["parts"];
 };
 
 export function buildTutorChatResumeState(args: {
@@ -18,7 +19,9 @@ export function buildTutorChatResumeState(args: {
   const initialMessages: UIMessage[] = args.storedMessages.map((message) => ({
     id: String(message.id),
     role: message.role,
-    parts: [{ type: "text", text: message.plaintext, state: "done" }],
+    parts: message.parts ?? [
+      { type: "text", text: message.plaintext, state: "done" },
+    ],
   }));
 
   return {
