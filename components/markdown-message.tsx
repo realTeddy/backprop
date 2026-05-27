@@ -1,0 +1,51 @@
+// components/markdown-message.tsx
+"use client";
+
+import { memo, useMemo } from "react";
+import { code } from "@streamdown/code";
+import { createMathPlugin } from "@streamdown/math";
+import { Streamdown } from "streamdown";
+import { normalizeMessageMarkdown } from "@/lib/markdown/normalize-message-markdown";
+
+const math = createMathPlugin({ singleDollarTextMath: true });
+const streamdownPlugins = { code, math };
+
+export type MarkdownMessageProps = {
+  text: string;
+  isStreaming?: boolean;
+  allowMath?: boolean;
+  className?: string;
+};
+
+function PureMarkdownMessage({
+  text,
+  isStreaming = false,
+  allowMath = true,
+  className,
+}: MarkdownMessageProps) {
+  const normalized = useMemo(
+    () => (allowMath ? normalizeMessageMarkdown(text) : text),
+    [allowMath, text],
+  );
+
+  const wrapperClassName = ["tutor-richtext", className]
+    .filter(Boolean)
+    .join(" ");
+
+  return (
+    <div className={wrapperClassName} data-streaming={isStreaming ? "true" : "false"}>
+      <Streamdown plugins={allowMath ? streamdownPlugins : { code }}>
+        {normalized}
+      </Streamdown>
+    </div>
+  );
+}
+
+export const MarkdownMessage = memo(
+  PureMarkdownMessage,
+  (prev, next) =>
+    prev.text === next.text &&
+    prev.isStreaming === next.isStreaming &&
+    prev.allowMath === next.allowMath &&
+    prev.className === next.className,
+);
