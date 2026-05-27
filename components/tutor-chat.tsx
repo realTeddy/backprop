@@ -96,7 +96,7 @@ export function TutorChat(props: {
     if (!onAssistantMessage) return;
     const last = messages[messages.length - 1];
     if (last?.role !== "assistant") return;
-    const { text } = splitTutorMessageParts(last.parts);
+    const { text } = splitTutorMessageParts(last.role, last.parts);
     if (text) onAssistantMessage(text);
   }, [messages, onAssistantMessage]);
 
@@ -178,10 +178,13 @@ export function TutorChat(props: {
 
 function Message(props: {
   id: string;
-  role: string;
+  role: UIMessage["role"];
   parts: UIMessage["parts"];
 }) {
-  const { text, pyodideSections } = splitTutorMessageParts(props.parts);
+  const { text, pyodideSections } = splitTutorMessageParts(
+    props.role,
+    props.parts,
+  );
   const isUser = props.role === "user";
   return (
     <div
