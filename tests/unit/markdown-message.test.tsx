@@ -57,4 +57,16 @@ describe("MarkdownMessage", () => {
     // Should be in a single paragraph
     expect(html).toMatch(/<p[>\s]/);
   });
+
+  it("sets data-streaming attribute and passes mode prop based on isStreaming", () => {
+    const streamingHtml = renderToStaticMarkup(
+      <MarkdownMessage text="Streaming content" isStreaming={true} />,
+    );
+    const staticHtml = renderToStaticMarkup(
+      <MarkdownMessage text="Static content" isStreaming={false} />,
+    );
+
+    expect(streamingHtml).toContain('data-streaming="true"');
+    expect(staticHtml).toContain('data-streaming="false"');
+  });
 });

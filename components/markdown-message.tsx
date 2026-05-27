@@ -33,6 +33,7 @@ function PureMarkdownMessage({
   return (
     <div className={className} data-streaming={isStreaming ? "true" : "false"}>
       <Streamdown
+        mode={isStreaming ? "streaming" : "static"}
         plugins={allowMath ? streamdownPlugins : codeOnlyPlugins}
         remarkPlugins={[remarkBreaks]}
       >

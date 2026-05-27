@@ -21,19 +21,20 @@
   --radius: 0.5rem;
 }
 
-.dark {
-  /* Streamdown theme tokens (dark mode) */
-  --background: 10 10 10; /* neutral-950 */
-  --foreground: 245 245 245; /* neutral-100 */
-  --card: 23 23 23; /* neutral-900 */
-  --card-foreground: 245 245 245; /* neutral-100 */
-  --muted: 64 64 64; /* neutral-700 */
-  --muted-foreground: 163 163 163; /* neutral-400 */
-  --border: 64 64 64; /* neutral-700 */
-  --input: 64 64 64; /* neutral-700 */
-  --primary: 255 255 255; /* white */
-  --primary-foreground: 23 23 23; /* neutral-900 */
-  --radius: 0.5rem;
+@media (prefers-color-scheme: dark) {
+  :root {
+    /* Streamdown theme tokens (dark mode) */
+    --background: 10 10 10; /* neutral-950 */
+    --foreground: 245 245 245; /* neutral-100 */
+    --card: 23 23 23; /* neutral-900 */
+    --card-foreground: 245 245 245; /* neutral-100 */
+    --muted: 64 64 64; /* neutral-700 */
+    --muted-foreground: 163 163 163; /* neutral-400 */
+    --border: 64 64 64; /* neutral-700 */
+    --input: 64 64 64; /* neutral-700 */
+    --primary: 255 255 255; /* white */
+    --primary-foreground: 23 23 23; /* neutral-900 */
+  }
 }
 
 html,
