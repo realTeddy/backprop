@@ -26,6 +26,7 @@ describe("MarkdownMessage", () => {
       />,
     );
 
+    expect(html).toContain("tutor-richtext");
     expect(html).toContain("lesson-markdown");
     expect(html).toContain("Plain text");
   });
