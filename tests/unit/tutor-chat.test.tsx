@@ -6,10 +6,10 @@ describe("shouldMessageBeStreaming", () => {
     const { shouldMessageBeStreaming } = await import("@/components/tutor-chat");
 
     const messages: UIMessage[] = [
-      { id: "msg-1", role: "user", parts: "Hello" },
-      { id: "msg-2", role: "assistant", parts: "First response" },
-      { id: "msg-3", role: "user", parts: "Tell me more" },
-      { id: "msg-4", role: "assistant", parts: "Second response" },
+      { id: "msg-1", role: "user", parts: [{ type: "text", text: "Hello", state: "done" }] },
+      { id: "msg-2", role: "assistant", parts: [{ type: "text", text: "First response", state: "done" }] },
+      { id: "msg-3", role: "user", parts: [{ type: "text", text: "Tell me more", state: "done" }] },
+      { id: "msg-4", role: "assistant", parts: [{ type: "text", text: "Second response", state: "done" }] },
     ];
     const status = "streaming";
 
@@ -30,10 +30,10 @@ describe("shouldMessageBeStreaming", () => {
     const { shouldMessageBeStreaming } = await import("@/components/tutor-chat");
 
     const messages: UIMessage[] = [
-      { id: "msg-1", role: "user", parts: "Hello" },
-      { id: "msg-2", role: "assistant", parts: "First response" },
-      { id: "msg-3", role: "user", parts: "Tell me more" },
-      { id: "msg-4", role: "assistant", parts: "Second response" },
+      { id: "msg-1", role: "user", parts: [{ type: "text", text: "Hello", state: "done" }] },
+      { id: "msg-2", role: "assistant", parts: [{ type: "text", text: "First response", state: "done" }] },
+      { id: "msg-3", role: "user", parts: [{ type: "text", text: "Tell me more", state: "done" }] },
+      { id: "msg-4", role: "assistant", parts: [{ type: "text", text: "Second response", state: "done" }] },
     ];
     const status = "idle";
 
@@ -46,8 +46,8 @@ describe("shouldMessageBeStreaming", () => {
     const { shouldMessageBeStreaming } = await import("@/components/tutor-chat");
 
     const messages: UIMessage[] = [
-      { id: "msg-1", role: "assistant", parts: "Hello" },
-      { id: "msg-2", role: "user", parts: "User message last" },
+      { id: "msg-1", role: "assistant", parts: [{ type: "text", text: "Hello", state: "done" }] },
+      { id: "msg-2", role: "user", parts: [{ type: "text", text: "User message last", state: "done" }] },
     ];
     const status = "streaming";
 
