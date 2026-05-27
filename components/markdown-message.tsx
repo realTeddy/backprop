@@ -28,12 +28,8 @@ function PureMarkdownMessage({
     [allowMath, text],
   );
 
-  const wrapperClassName = ["tutor-richtext", className]
-    .filter(Boolean)
-    .join(" ");
-
   return (
-    <div className={wrapperClassName} data-streaming={isStreaming ? "true" : "false"}>
+    <div className={className} data-streaming={isStreaming ? "true" : "false"}>
       <Streamdown plugins={allowMath ? streamdownPlugins : { code }}>
         {normalized}
       </Streamdown>

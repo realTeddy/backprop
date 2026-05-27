@@ -17,7 +17,7 @@ describe("MarkdownMessage", () => {
     expect(html).toContain("const x = 1;");
   });
 
-  it("applies wrapper classes without changing the render path", () => {
+  it("applies caller-provided className to wrapper", () => {
     const html = renderToStaticMarkup(
       <MarkdownMessage
         text="Plain text"
@@ -26,8 +26,19 @@ describe("MarkdownMessage", () => {
       />,
     );
 
-    expect(html).toContain("tutor-richtext");
     expect(html).toContain("lesson-markdown");
     expect(html).toContain("Plain text");
+  });
+
+  it("disables math processing when allowMath is false", () => {
+    const html = renderToStaticMarkup(
+      <MarkdownMessage
+        text="Inline math \\(x = 1\\) should not render as KaTeX"
+        allowMath={false}
+      />,
+    );
+
+    expect(html).not.toContain("katex");
+    expect(html).toContain("\\(x = 1\\)");
   });
 });
