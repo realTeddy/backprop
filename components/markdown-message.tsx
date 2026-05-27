@@ -6,6 +6,7 @@ import { code } from "@streamdown/code";
 import { createMathPlugin } from "@streamdown/math";
 import { Streamdown } from "streamdown";
 import remarkBreaks from "remark-breaks";
+import remarkGfm from "remark-gfm";
 import { normalizeMessageMarkdown } from "@/lib/markdown/normalize-message-markdown";
 
 const math = createMathPlugin({ singleDollarTextMath: true });
@@ -35,7 +36,7 @@ function PureMarkdownMessage({
       <Streamdown
         mode={isStreaming ? "streaming" : "static"}
         plugins={allowMath ? streamdownPlugins : codeOnlyPlugins}
-        remarkPlugins={[remarkBreaks]}
+        remarkPlugins={[remarkGfm, remarkBreaks]}
       >
         {normalized}
       </Streamdown>

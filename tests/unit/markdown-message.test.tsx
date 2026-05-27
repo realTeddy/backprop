@@ -69,4 +69,39 @@ describe("MarkdownMessage", () => {
     expect(streamingHtml).toContain('data-streaming="true"');
     expect(staticHtml).toContain('data-streaming="false"');
   });
+
+  it("renders GFM strikethrough syntax", () => {
+    const text = "This is ~~strikethrough~~ text.";
+    
+    const html = renderToStaticMarkup(
+      <MarkdownMessage
+        text={text}
+        isStreaming={false}
+      />,
+    );
+
+    // Should contain a <del> tag for strikethrough
+    expect(html).toContain("<del>");
+    expect(html).toContain("strikethrough");
+  });
+
+  it("renders GFM tables", () => {
+    const text = `| Header 1 | Header 2 |
+| -------- | -------- |
+| Cell 1   | Cell 2   |`;
+    
+    const html = renderToStaticMarkup(
+      <MarkdownMessage
+        text={text}
+        isStreaming={false}
+      />,
+    );
+
+    // Should contain table elements
+    expect(html).toContain("<table");
+    expect(html).toContain("<thead");
+    expect(html).toContain("<tbody");
+    expect(html).toContain("Header 1");
+    expect(html).toContain("Cell 1");
+  });
 });
