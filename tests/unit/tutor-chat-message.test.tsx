@@ -36,7 +36,9 @@ describe("TutorChatMessage", () => {
           { type: "text", text: "Run this next.", state: "done" },
           {
             type: SHOW_PYODIDE_SECTIONS_PART_TYPE,
+            toolCallId: "tool-call-1",
             state: "output-available",
+            input: {},
             output: {
               sections: [
                 {
