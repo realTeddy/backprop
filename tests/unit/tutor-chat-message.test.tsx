@@ -33,7 +33,7 @@ describe("TutorChatMessage", () => {
         id="assistant-1"
         role="assistant"
         parts={[
-          { type: "text", text: "Run this next." },
+          { type: "text", text: "Run this next.", state: "done" },
           {
             type: SHOW_PYODIDE_SECTIONS_PART_TYPE,
             state: "output-available",
@@ -47,7 +47,7 @@ describe("TutorChatMessage", () => {
               ],
             },
           },
-        ] as never}
+        ]}
         isStreaming={true}
       />,
     );
