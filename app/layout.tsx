@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import "katex/dist/katex.min.css";
+import "streamdown/styles.css";
 import { INSTALL_PROMPT_CAPTURE_SCRIPT } from "@/lib/pwa/install-prompt-capture";
 
 export const metadata: Metadata = {
