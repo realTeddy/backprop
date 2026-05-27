@@ -13,10 +13,23 @@ describe("TutorMessageContent", () => {
       />,
     );
 
-    expect(html).toContain("<ul>");
+    expect(html).toContain("<ul");
+    expect(html).toContain("</ul>");
     expect(html).toContain("katex");
     expect(html).not.toContain("\\(");
     expect(html).toContain(">height<");
     expect(html).toContain(">weight<");
+  });
+
+  it("keeps the tutor-richtext wrapper class on the shared renderer", async () => {
+    const { TutorMessageContent } = await import(
+      "@/components/tutor-message-content"
+    );
+
+    const html = renderToStaticMarkup(
+      <TutorMessageContent text={"Paragraph one\n\nParagraph two"} />,
+    );
+
+    expect(html).toContain("tutor-richtext");
   });
 });
