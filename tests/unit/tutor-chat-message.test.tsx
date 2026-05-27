@@ -1,0 +1,59 @@
+import { renderToStaticMarkup } from "react-dom/server";
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/components/tutor-message-content", () => ({
+  TutorMessageContent: ({
+    text,
+    isStreaming,
+  }: {
+    text: string;
+    isStreaming?: boolean;
+  }) => (
+    <div data-testid="content" data-streaming={String(isStreaming)}>
+      {text}
+    </div>
+  ),
+}));
+
+vi.mock("@/components/tutor-inline-pyodide-sections", () => ({
+  TutorInlinePyodideSections: ({ sections }: { sections: Array<{ title: string }> }) => (
+    <div data-sections={sections.length}>pyodide</div>
+  ),
+}));
+
+describe("TutorChatMessage", () => {
+  it("renders assistant text and pyodide sections together", async () => {
+    const { TutorChatMessage } = await import("@/components/tutor-chat-message");
+    const { SHOW_PYODIDE_SECTIONS_PART_TYPE } = await import(
+      "@/lib/ai/tutor-inline-pyodide"
+    );
+
+    const html = renderToStaticMarkup(
+      <TutorChatMessage
+        id="assistant-1"
+        role="assistant"
+        parts={[
+          { type: "text", text: "Run this next." },
+          {
+            type: SHOW_PYODIDE_SECTIONS_PART_TYPE,
+            state: "output-available",
+            output: {
+              sections: [
+                {
+                  title: "Vector warm-up",
+                  instructions: "Run it",
+                  code: "print(1)",
+                },
+              ],
+            },
+          },
+        ] as never}
+        isStreaming={true}
+      />,
+    );
+
+    expect(html).toContain("Run this next.");
+    expect(html).toContain('data-streaming="true"');
+    expect(html).toContain('data-sections="1"');
+  });
+});
