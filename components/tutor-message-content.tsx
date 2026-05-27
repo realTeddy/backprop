@@ -13,6 +13,7 @@ export function TutorMessageContent({
       text={text}
       isStreaming={isStreaming}
       allowMath={true}
+      allowCodeHighlighting={false}
       className="tutor-richtext"
     />
   );
