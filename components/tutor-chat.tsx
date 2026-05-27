@@ -13,6 +13,19 @@ import { splitTutorMessageParts } from "@/lib/ai/tutor-message-parts";
 
 type Mode = TutorMode;
 
+export function shouldMessageBeStreaming(
+  message: UIMessage,
+  messageIndex: number,
+  allMessages: UIMessage[],
+  status: string,
+): boolean {
+  return (
+    status === "streaming" &&
+    messageIndex === allMessages.length - 1 &&
+    message.role === "assistant"
+  );
+}
+
 export function TutorChat(props: {
   mode: Mode;
   topicId?: string | null;
@@ -131,11 +144,7 @@ export function TutorChat(props: {
             id={m.id}
             role={m.role}
             parts={m.parts}
-            isStreaming={
-              status === "streaming" &&
-              index === messages.length - 1 &&
-              m.role === "assistant"
-            }
+            isStreaming={shouldMessageBeStreaming(m, index, messages, status)}
           />
         ))}
         {(status === "submitted" || status === "streaming") && (
