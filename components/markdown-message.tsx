@@ -9,6 +9,7 @@ import { normalizeMessageMarkdown } from "@/lib/markdown/normalize-message-markd
 
 const math = createMathPlugin({ singleDollarTextMath: true });
 const streamdownPlugins = { code, math };
+const codeOnlyPlugins = { code };
 
 export type MarkdownMessageProps = {
   text: string;
@@ -30,7 +31,7 @@ function PureMarkdownMessage({
 
   return (
     <div className={className} data-streaming={isStreaming ? "true" : "false"}>
-      <Streamdown plugins={allowMath ? streamdownPlugins : { code }}>
+      <Streamdown plugins={allowMath ? streamdownPlugins : codeOnlyPlugins}>
         {normalized}
       </Streamdown>
     </div>
