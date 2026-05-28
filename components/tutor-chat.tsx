@@ -6,13 +6,25 @@ import { useChat } from "@ai-sdk/react";
 import { useEffect, useState, type FormEvent } from "react";
 import { activeChoice, loadKeys } from "@/lib/ai/keys";
 import type { ProviderId } from "@/lib/ai/providers";
-import { TutorMessageContent } from "@/components/tutor-message-content";
-import { TutorInlinePyodideSections } from "@/components/tutor-inline-pyodide-sections";
+import { TutorChatMessage } from "@/components/tutor-chat-message";
 import { createTutorChatTransport, type TutorMode } from "@/lib/ai/tutor-transport";
 import type { TutorInlinePyodideCapability } from "@/lib/ai/tutor-inline-pyodide";
 import { splitTutorMessageParts } from "@/lib/ai/tutor-message-parts";
 
 type Mode = TutorMode;
+
+export function shouldMessageBeStreaming(
+  message: UIMessage,
+  messageIndex: number,
+  allMessages: UIMessage[],
+  status: string,
+): boolean {
+  return (
+    status === "streaming" &&
+    messageIndex === allMessages.length - 1 &&
+    message.role === "assistant"
+  );
+}
 
 export function TutorChat(props: {
   mode: Mode;
@@ -126,12 +138,13 @@ export function TutorChat(props: {
   return (
     <div className="flex flex-col gap-4">
       <div className="space-y-4">
-        {messages.map((m) => (
-          <Message
+        {messages.map((m, index) => (
+          <TutorChatMessage
             key={m.id}
             id={m.id}
             role={m.role}
             parts={m.parts}
+            isStreaming={shouldMessageBeStreaming(m, index, messages, status)}
           />
         ))}
         {(status === "submitted" || status === "streaming") && (
@@ -172,35 +185,6 @@ export function TutorChat(props: {
           Send
         </button>
       </form>
-    </div>
-  );
-}
-
-function Message(props: {
-  id: string;
-  role: UIMessage["role"];
-  parts: UIMessage["parts"];
-}) {
-  const { text, pyodideSections } = splitTutorMessageParts(
-    props.role,
-    props.parts,
-  );
-  const isUser = props.role === "user";
-  return (
-    <div
-      className={`rounded-lg px-4 py-3 text-sm ${
-        isUser
-          ? "ml-auto max-w-[80%] bg-neutral-900 text-white dark:bg-white dark:text-neutral-900"
-          : "max-w-[80%] bg-neutral-100 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100"
-      }`}
-    >
-      {text ? <TutorMessageContent text={text} /> : null}
-      {props.role === "assistant" && pyodideSections.length > 0 ? (
-        <TutorInlinePyodideSections
-          messageId={props.id}
-          sections={pyodideSections}
-        />
-      ) : null}
     </div>
   );
 }

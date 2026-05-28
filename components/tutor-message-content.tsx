@@ -1,30 +1,20 @@
-import ReactMarkdown from "react-markdown";
-import rehypeKatex from "rehype-katex";
-import remarkBreaks from "remark-breaks";
-import remarkGfm from "remark-gfm";
-import remarkMath from "remark-math";
+// components/tutor-message-content.tsx
+import { MarkdownMessage } from "@/components/markdown-message";
 
-function normalizeTutorMarkdown(text: string): string {
-  return text
-    .replace(/\\\[((?:.|\r?\n)+?)\\\]/g, (_, math: string) => `$$${math}$$`)
-    .replace(/\\\(((?:.|\r?\n)+?)\\\)/g, (_, math: string) => `$${math}$`);
-}
-
-/**
- * Renders text content from tutor message parts.
- * Supports markdown, LaTeX math, and GFM formatting.
- */
-export function TutorMessageContent({ text }: { text: string }) {
-  const normalized = normalizeTutorMarkdown(text);
-
+export function TutorMessageContent({
+  text,
+  isStreaming = false,
+}: {
+  text: string;
+  isStreaming?: boolean;
+}) {
   return (
-    <div className="tutor-richtext">
-      <ReactMarkdown
-        remarkPlugins={[remarkGfm, remarkMath, remarkBreaks]}
-        rehypePlugins={[rehypeKatex]}
-      >
-        {normalized}
-      </ReactMarkdown>
-    </div>
+    <MarkdownMessage
+      text={text}
+      isStreaming={isStreaming}
+      allowMath={true}
+      allowCodeHighlighting={false}
+      className="tutor-richtext"
+    />
   );
 }
