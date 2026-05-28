@@ -1,11 +1,14 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 describe("TutorMessageContent", () => {
-  it("renders markdown and inline math instead of raw syntax", async () => {
-    const { TutorMessageContent } = await import(
-      "@/components/tutor-message-content"
-    );
+  let TutorMessageContent: typeof import("@/components/tutor-message-content").TutorMessageContent;
+
+  beforeAll(async () => {
+    ({ TutorMessageContent } = await import("@/components/tutor-message-content"));
+  });
+
+  it("renders markdown and inline math instead of raw syntax", () => {
 
     const html = renderToStaticMarkup(
       <TutorMessageContent
@@ -21,10 +24,7 @@ describe("TutorMessageContent", () => {
     expect(html).toContain(">weight<");
   });
 
-  it("keeps the tutor-richtext wrapper class on the shared renderer", async () => {
-    const { TutorMessageContent } = await import(
-      "@/components/tutor-message-content"
-    );
+  it("keeps the tutor-richtext wrapper class on the shared renderer", () => {
 
     const html = renderToStaticMarkup(
       <TutorMessageContent text={"Paragraph one\n\nParagraph two"} />,
@@ -33,10 +33,7 @@ describe("TutorMessageContent", () => {
     expect(html).toContain("tutor-richtext");
   });
 
-  it("renders code fences as plain pre/code without streamdown enhancements (parity regression)", async () => {
-    const { TutorMessageContent } = await import(
-      "@/components/tutor-message-content"
-    );
+  it("renders code fences as plain pre/code without streamdown enhancements (parity regression)", () => {
 
     const html = renderToStaticMarkup(
       <TutorMessageContent
@@ -60,10 +57,7 @@ describe("TutorMessageContent", () => {
     expect(html).not.toContain("Copy");
   });
 
-  it("renders inline code without streamdown enhancements (parity regression)", async () => {
-    const { TutorMessageContent } = await import(
-      "@/components/tutor-message-content"
-    );
+  it("renders inline code without streamdown enhancements (parity regression)", () => {
 
     const html = renderToStaticMarkup(
       <TutorMessageContent text={"Use `const x = 5;` to declare a constant."} />,

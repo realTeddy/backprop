@@ -1,9 +1,14 @@
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 import type { UIMessage } from "ai";
 
 describe("shouldMessageBeStreaming", () => {
-  it("only marks the final assistant message as streaming when status is streaming", async () => {
-    const { shouldMessageBeStreaming } = await import("@/components/tutor-chat");
+  let shouldMessageBeStreaming: typeof import("@/components/tutor-chat").shouldMessageBeStreaming;
+
+  beforeAll(async () => {
+    ({ shouldMessageBeStreaming } = await import("@/components/tutor-chat"));
+  });
+
+  it("only marks the final assistant message as streaming when status is streaming", () => {
 
     const messages: UIMessage[] = [
       { id: "msg-1", role: "user", parts: [{ type: "text", text: "Hello", state: "done" }] },
@@ -26,8 +31,7 @@ describe("shouldMessageBeStreaming", () => {
     expect(shouldMessageBeStreaming(messages[3], 3, messages, status)).toBe(true);
   });
 
-  it("marks no messages as streaming when status is not streaming", async () => {
-    const { shouldMessageBeStreaming } = await import("@/components/tutor-chat");
+  it("marks no messages as streaming when status is not streaming", () => {
 
     const messages: UIMessage[] = [
       { id: "msg-1", role: "user", parts: [{ type: "text", text: "Hello", state: "done" }] },
@@ -42,8 +46,7 @@ describe("shouldMessageBeStreaming", () => {
     expect(shouldMessageBeStreaming(messages[3], 3, messages, status)).toBe(false);
   });
 
-  it("does not mark user messages as streaming even if they are last", async () => {
-    const { shouldMessageBeStreaming } = await import("@/components/tutor-chat");
+  it("does not mark user messages as streaming even if they are last", () => {
 
     const messages: UIMessage[] = [
       { id: "msg-1", role: "assistant", parts: [{ type: "text", text: "Hello", state: "done" }] },

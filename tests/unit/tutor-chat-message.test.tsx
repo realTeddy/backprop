@@ -17,7 +17,9 @@ vi.mock("@/components/tutor-message-content", () => ({
 
 vi.mock("@/components/tutor-inline-pyodide-sections", () => ({
   TutorInlinePyodideSections: ({ sections }: { sections: Array<{ title: string }> }) => (
-    <div data-sections={sections.length}>pyodide</div>
+    <div data-testid="pyodide" data-sections={sections.length}>
+      pyodide
+    </div>
   ),
 }));
 
@@ -57,5 +59,33 @@ describe("TutorChatMessage", () => {
     expect(html).toContain("Run this next.");
     expect(html).toContain('data-streaming="true"');
     expect(html).toContain('data-sections="1"');
+  });
+
+  it("keeps fallback python fences inline with surrounding prose", async () => {
+    const { TutorChatMessage } = await import("@/components/tutor-chat-message");
+
+    const html = renderToStaticMarkup(
+      <TutorChatMessage
+        id="assistant-2"
+        role="assistant"
+        parts={[
+          {
+            type: "text",
+            text:
+              "Before code.\n\n```python\nprint('hello')\n```\n\nAfter code.",
+            state: "done",
+          },
+        ]}
+        isStreaming={false}
+      />,
+    );
+
+    const beforeIndex = html.indexOf("Before code.");
+    const pyodideIndex = html.indexOf('data-testid="pyodide"');
+    const afterIndex = html.indexOf("After code.");
+
+    expect(beforeIndex).toBeGreaterThanOrEqual(0);
+    expect(pyodideIndex).toBeGreaterThan(beforeIndex);
+    expect(afterIndex).toBeGreaterThan(pyodideIndex);
   });
 });

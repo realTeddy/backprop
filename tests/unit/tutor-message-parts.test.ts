@@ -64,6 +64,34 @@ describe("splitTutorMessageParts", () => {
     expect(parsed.text).toContain("Tell me what shape you see.");
   });
 
+  it("returns ordered blocks so fallback pyodide stays inline", () => {
+    const parsed = splitTutorMessageParts(
+      "assistant",
+      [
+        {
+          type: "text",
+          text: "Before code.\n\n```python\nprint('hello')\n```\n\nAfter code.",
+        },
+      ] as never,
+    );
+
+    expect(parsed.blocks).toEqual([
+      { type: "markdown", text: "Before code." },
+      {
+        type: "pyodide",
+        sections: [
+          {
+            title: "Try it in Python",
+            instructions: "Run this Python snippet.",
+            code: "print('hello')",
+            runLabel: "Run",
+          },
+        ],
+      },
+      { type: "markdown", text: "After code." },
+    ]);
+  });
+
   it("prefers explicit tool sections over python-fence fallback", () => {
     const parsed = splitTutorMessageParts(
       "assistant",

@@ -1,4 +1,4 @@
-import { memo } from "react";
+import { Fragment, memo } from "react";
 import type { UIMessage } from "ai";
 import { TutorMessageContent } from "@/components/tutor-message-content";
 import { TutorInlinePyodideSections } from "@/components/tutor-inline-pyodide-sections";
@@ -12,10 +12,7 @@ export type TutorChatMessageProps = {
 };
 
 function PureTutorChatMessage(props: TutorChatMessageProps) {
-  const { text, pyodideSections } = splitTutorMessageParts(
-    props.role,
-    props.parts,
-  );
+  const { blocks } = splitTutorMessageParts(props.role, props.parts);
   const isUser = props.role === "user";
 
   return (
@@ -26,18 +23,22 @@ function PureTutorChatMessage(props: TutorChatMessageProps) {
           : "max-w-[80%] bg-neutral-100 text-neutral-900 dark:bg-neutral-900 dark:text-neutral-100"
       }`}
     >
-      {text ? (
-        <TutorMessageContent
-          text={text}
-          isStreaming={props.role === "assistant" && props.isStreaming}
-        />
-      ) : null}
-      {props.role === "assistant" && pyodideSections.length > 0 ? (
-        <TutorInlinePyodideSections
-          messageId={props.id}
-          sections={pyodideSections}
-        />
-      ) : null}
+      {blocks.map((block, index) => (
+        <Fragment key={`${props.id}-${index}`}>
+          {block.type === "markdown" ? (
+            <TutorMessageContent
+              text={block.text}
+              isStreaming={props.role === "assistant" && props.isStreaming}
+            />
+          ) : null}
+          {block.type === "pyodide" && props.role === "assistant" ? (
+            <TutorInlinePyodideSections
+              messageId={props.id}
+              sections={block.sections}
+            />
+          ) : null}
+        </Fragment>
+      ))}
     </div>
   );
 }
