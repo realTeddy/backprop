@@ -12,7 +12,7 @@ describe("createTutorChatTransport", () => {
     });
 
     let choice: {
-      provider: "openai" | "anthropic" | "google" | "copilot";
+      provider: "openai" | "anthropic" | "google" | "openrouter" | "copilot";
       model: string;
       apiKey: string;
     } | null = null;

@@ -20,7 +20,7 @@ function normalizeKeys(keys: StoredKeys): StoredKeys {
     const stored = keys[provider];
     if (!stored) continue;
 
-    if (provider === "copilot") {
+    if (provider === "copilot" || provider === "openrouter") {
       normalized[provider] = stored;
       continue;
     }

@@ -24,7 +24,7 @@ export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
 
 const RequestSchema = z.object({
-  provider: z.enum(["openai", "anthropic", "google", "copilot"]),
+  provider: z.enum(["openai", "anthropic", "google", "openrouter", "copilot"]),
   model: z.string(),
   apiKey: z.string().min(1),
   mode: z.enum(["onboarding", "diagnostic", "teach"]).default("teach"),
@@ -82,7 +82,7 @@ async function handle(req: Request) {
   // Copilot's model list is fetched live from api.githubcopilot.com/models,
   // so we trust the client's choice; for other providers we validate against
   // the editable PROVIDER_CATALOG to catch typos.
-  if (provider !== "copilot") {
+  if (provider !== "copilot" && provider !== "openrouter") {
     const knownModels = PROVIDER_CATALOG[provider as ProviderId].models.map(
       (m) => m.id,
     );
