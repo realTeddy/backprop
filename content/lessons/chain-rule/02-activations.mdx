@@ -1,0 +1,297 @@
+<Lesson>
+
+<Step title="A real neuron has one more link">
+
+So far our neuron was $z = wx + b$ fed straight into the loss. Real neurons pass $z$ through an **activation function** first:
+
+$$
+z = wx + b, \qquad a = \text{act}(z), \qquad L = (a - y)^2
+$$
+
+Without it, stacking layers would just give another linear function, and the network could only ever draw straight lines. The activation is what lets networks bend.
+
+For the chain rule it's just one more link:
+
+$$
+w \;\longrightarrow\; z \;\longrightarrow\; a \;\longrightarrow\; L
+\qquad\Longrightarrow\qquad
+\frac{\partial L}{\partial w} = \frac{\partial L}{\partial a}\cdot\frac{\partial a}{\partial z}\cdot\frac{\partial z}{\partial w}
+$$
+
+Three local derivatives, multiplied. Step through it with ReLU as the activation:
+
+<CompGraph
+  nodes={[
+    { id: "w", kind: "input", value: 2 },
+    { id: "x", kind: "input", value: 3 },
+    { id: "wx", op: "mul", inputs: ["w", "x"], label: "wx" },
+    { id: "b", kind: "input", value: -1 },
+    { id: "z", op: "add", inputs: ["wx", "b"] },
+    { id: "a", op: "relu", inputs: ["z"] },
+    { id: "y", kind: "input", value: 2, constant: true },
+    { id: "d", op: "sub", inputs: ["a", "y"], label: "d" },
+    { id: "L", op: "square", inputs: ["d"] },
+  ]}
+>
+
+Watch the ReLU node on the way back: here $z = 5$ is positive, so ReLU passes the gradient through unchanged (local derivative $1$).
+
+</CompGraph>
+
+</Step>
+
+<Step title="ReLU and its slope">
+
+**ReLU** (rectified linear unit) is the most common activation:
+
+$$
+\text{ReLU}(z) = \max(0, z)
+\qquad
+\frac{d\,\text{ReLU}}{dz} = \begin{cases} 1 & z > 0 \\ 0 & z \le 0 \end{cases}
+$$
+
+Positive inputs pass straight through, negative ones become $0$. Its slope is the derivative: $1$ on the right, $0$ on the left. Drag the point across zero:
+
+<ActivationPlot fn="relu" start={1.5} showDerivative />
+
+<Choice id="relu-slope">
+
+What does ReLU contribute to the chain (its local derivative) when $z = -2$?
+
+<Option correct>$0$</Option>
+<Option>$1$</Option>
+<Option>$-2$</Option>
+<Option>$-1$</Option>
+
+<Hint>
+
+Look at the plot at $z = -2$. The curve is flat there.
+
+</Hint>
+
+<Solution>
+
+For $z \le 0$, ReLU is the constant $0$, so its slope is $0$. Small changes to $z$ don't change $a$ at all.
+
+</Solution>
+
+</Choice>
+
+</Step>
+
+<Step title="Worked example, then your turn">
+
+Same template as last lesson, with one extra row for the activation.
+
+Neuron: $w = 1,\ x = 2,\ b = 1,\ y = 1$, activation ReLU.
+
+| | step | value |
+|---|---|---|
+| forward | $z = 1 \cdot 2 + 1$ | $3$ |
+| forward | $a = \text{ReLU}(3)$ | $3$ |
+| forward | $L = (3 - 1)^2$ | $4$ |
+| backward | $\frac{\partial L}{\partial a} = 2(a - y) = 2(3 - 1)$ | $4$ |
+| backward | $\frac{\partial a}{\partial z} = 1$ because $z > 0$ | $1$ |
+| backward | $\frac{\partial L}{\partial z} = 4 \cdot 1$ | $4$ |
+| backward | $\frac{\partial L}{\partial w} = \frac{\partial L}{\partial z}\cdot x = 4 \cdot 2$ | $8$ |
+| backward | $\frac{\partial L}{\partial b} = \frac{\partial L}{\partial z}\cdot 1$ | $4$ |
+
+Notice $\frac{\partial L}{\partial z}$ becomes the new upstream number that $w$ and $b$ both reuse.
+
+Now you: $w = 2,\ x = 3,\ b = -1,\ y = 1$, ReLU.
+
+<Exercise id="relu-neuron">
+
+<Blank name="z" label="z" answer={5} />
+<Blank name="a" label="a" answer={5} />
+<Blank name="L" label="L" answer={16} />
+<Blank name="dLda" label="\frac{\partial L}{\partial a}" answer={8} />
+<Blank name="dLdz" label="\frac{\partial L}{\partial z}" answer={8} />
+<Blank name="dLdw" label="\frac{\partial L}{\partial w}" answer={24} />
+<Blank name="dLdb" label="\frac{\partial L}{\partial b}" answer={8} />
+
+<Hint>
+
+Forward: $z = 2\cdot 3 + (-1)$. Is $z$ positive? Then $a = z$ and ReLU's local derivative is $1$, so $\frac{\partial L}{\partial z} = \frac{\partial L}{\partial a}$.
+
+</Hint>
+
+<Solution>
+
+- $z = 6 - 1 = 5$, $a = \text{ReLU}(5) = 5$, $L = (5-1)^2 = 16$
+- $\frac{\partial L}{\partial a} = 2(5 - 1) = 8$, and $\frac{\partial a}{\partial z} = 1$, so $\frac{\partial L}{\partial z} = 8$
+- $\frac{\partial L}{\partial w} = 8 \cdot 3 = 24$, $\frac{\partial L}{\partial b} = 8$
+
+</Solution>
+
+</Exercise>
+
+</Step>
+
+<Step title="When the gradient dies">
+
+Now flip the sign of $w$: $w = -1,\ x = 3,\ b = 1,\ y = 2$. Use the slider to move $w$ yourself, then step through the backward pass.
+
+<CompGraph
+  controls={[{ id: "w", min: -3, max: 3, step: 0.5 }]}
+  nodes={[
+    { id: "w", kind: "input", value: -1 },
+    { id: "x", kind: "input", value: 3 },
+    { id: "wx", op: "mul", inputs: ["w", "x"], label: "wx" },
+    { id: "b", kind: "input", value: 1 },
+    { id: "z", op: "add", inputs: ["wx", "b"] },
+    { id: "a", op: "relu", inputs: ["z"] },
+    { id: "y", kind: "input", value: 2, constant: true },
+    { id: "d", op: "sub", inputs: ["a", "y"], label: "d" },
+    { id: "L", op: "square", inputs: ["d"] },
+  ]}
+>
+
+When $z \le 0$, every gradient to the left of ReLU is exactly $0$, even though the loss isn't.
+
+</CompGraph>
+
+<Exercise id="dead-relu">
+
+With $w = -1$ (the starting value):
+
+<Blank name="z" label="z" answer={-2} />
+<Blank name="L" label="L" answer={4} />
+<Blank name="dLda" label="\frac{\partial L}{\partial a}" answer={-4} />
+<Blank name="dLdw" label="\frac{\partial L}{\partial w}" answer={0} />
+
+<Hint>
+
+$z = (-1)(3) + 1$ is negative, so $a = 0$. The loss is $(0 - 2)^2$. On the way back, ReLU's local derivative is $0$, and anything times $0$ is $0$.
+
+</Hint>
+
+<Solution>
+
+- $z = -3 + 1 = -2$, $a = 0$, $L = (0 - 2)^2 = 4$
+- $\frac{\partial L}{\partial a} = 2(0 - 2) = -4$
+- $\frac{\partial L}{\partial w} = (-4)\cdot 0 \cdot 3 = 0$
+
+</Solution>
+
+</Exercise>
+
+<Choice id="dead-relu-why">
+
+The loss is $4$, clearly not perfect, yet $\frac{\partial L}{\partial w} = 0$. Why?
+
+<Option correct>ReLU is flat for negative $z$, so a small nudge to $w$ doesn't change $a$, and so doesn't change $L$</Option>
+<Option>The loss is already at its minimum</Option>
+<Option>Because $x$ is positive</Option>
+<Option>It's a rounding error</Option>
+
+<Solution>
+
+The gradient only sees the immediate neighbourhood. Around $w = -1$, nudging $w$ keeps $z$ negative, so $a$ stays $0$ and $L$ stays $4$. Gradient descent gets no signal. This is called a **dead ReLU**, and it's a real problem when training networks.
+
+</Solution>
+
+</Choice>
+
+</Step>
+
+<Step title="Sigmoid: a smooth switch">
+
+The **sigmoid** squashes any number into the range $(0, 1)$:
+
+$$
+\sigma(z) = \frac{1}{1 + e^{-z}}, \qquad \sigma'(z) = \sigma(z)\,\big(1 - \sigma(z)\big)
+$$
+
+The derivative has a neat form: you compute it from the output you already have. Drag the point and watch the slope. It's largest at $z = 0$ and fades out on both sides.
+
+<ActivationPlot fn="sigmoid" start={0} showDerivative range={6} />
+
+<Exercise id="sigmoid-at-zero">
+
+At $z = 0$:
+
+<Blank name="s" label="\sigma(0)" answer={0.5} />
+<Blank name="ds" label="\sigma'(0)" answer={0.25} />
+
+<Hint>
+
+$e^{0} = 1$, so $\sigma(0) = \frac{1}{1+1}$. Then use $\sigma'(z) = \sigma(z)(1 - \sigma(z))$.
+
+</Hint>
+
+<Solution>
+
+$\sigma(0) = \frac{1}{2} = 0.5$ and $\sigma'(0) = 0.5 \cdot 0.5 = 0.25$. That's the largest slope sigmoid ever has.
+
+</Solution>
+
+</Exercise>
+
+Now a whole sigmoid neuron. Drag along the loss curve to feel how the chain's three factors change:
+
+<NudgeLab x={2} b={-2} y={1} w={1} activation="sigmoid" range={4} />
+
+<Exercise id="sigmoid-neuron">
+
+Neuron with $w = 1,\ x = 2,\ b = -2,\ y = 1$, sigmoid activation.
+
+<Blank name="z" label="z" answer={0} />
+<Blank name="a" label="a" answer={0.5} />
+<Blank name="dLda" label="\frac{\partial L}{\partial a}" answer={-1} />
+<Blank name="dadz" label="\frac{\partial a}{\partial z}" answer={0.25} />
+<Blank name="dLdw" label="\frac{\partial L}{\partial w}" answer={-0.5} />
+
+<Hint>
+
+Three factors: $\frac{\partial L}{\partial a} = 2(a - y)$, then $\frac{\partial a}{\partial z} = a(1-a)$, then $\frac{\partial z}{\partial w} = x$. Multiply all three.
+
+</Hint>
+
+<Solution>
+
+- $z = 1\cdot 2 - 2 = 0$, $a = \sigma(0) = 0.5$
+- $\frac{\partial L}{\partial a} = 2(0.5 - 1) = -1$
+- $\frac{\partial a}{\partial z} = 0.5 \cdot 0.5 = 0.25$
+- $\frac{\partial L}{\partial w} = (-1)(0.25)(2) = -0.5$
+
+</Solution>
+
+</Exercise>
+
+</Step>
+
+<Step title="Every link multiplies">
+
+Each link in a chain multiplies the gradient by its local derivative. That's powerful, and it's also a warning.
+
+<Choice id="vanishing">
+
+A deep network stacks 10 sigmoid layers. On the way back, each sigmoid multiplies the gradient by at most $0.25$. Roughly how big is the gradient that reaches the first layer, compared to the last?
+
+<Option correct>About a millionth ($0.25^{10} \approx 10^{-6}$), so early layers barely learn</Option>
+<Option>About $2.5$ times smaller ($10 \times 0.25$)</Option>
+<Option>The same, because the chain rule preserves gradients</Option>
+<Option>Ten times bigger</Option>
+
+<Hint>
+
+Each layer *multiplies*. What is $0.25 \cdot 0.25 \cdot \ldots$ ten times?
+
+</Hint>
+
+<Solution>
+
+$0.25^{10} \approx 0.00000095$. This is the **vanishing gradient** problem, and it's one reason modern networks prefer ReLU (local derivative $1$ when active) and add tricks like residual connections, which you'll meet when building the GPT.
+
+</Solution>
+
+</Choice>
+
+**What you have now:** the chain grows by one factor per link, and you know the local derivatives of ReLU ($0$ or $1$) and sigmoid ($a(1-a)$).
+
+Next: what happens when a value doesn't flow down a single chain, but along **two paths at once**.
+
+</Step>
+
+</Lesson>

@@ -6,8 +6,8 @@
  * topics in a single thread. This moves each topic's messages into its own
  * `tutor_sessions` row so every topic page shows only its own thread.
  *
- * Messages stay encrypted. Only `tutor_messages.session_id` is changed, so
- * no encryption key is needed, just DATABASE_URL (Postgres role, bypasses RLS).
+ * Only `tutor_messages.session_id` is changed. Needs DATABASE_URL (Postgres
+ * role, bypasses RLS).
  *
  * Usage:
  *   node --env-file=.env.local scripts/split-tutor-session.mjs <plan.json>          # dry run

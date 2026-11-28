@@ -15,8 +15,24 @@ export type LearnerContext = {
   mastery: { topicId: string; score: number; notes?: string | null }[];
   currentTopicId?: string | null;
   mode: "onboarding" | "diagnostic" | "teach";
+  /** Whole days since the tutor last replied in this thread; null for a new thread. */
+  daysSinceLastReply?: number | null;
   uiCapabilities: TutorInlinePyodideCapability;
 };
+
+/** After this many days away, the tutor recaps and warms up before moving on. */
+export const RETURNING_AFTER_DAYS = 7;
+
+function returningBlock(days: number | null | undefined): string {
+  if (days == null || days < RETURNING_AFTER_DAYS) return "";
+  return [
+    "",
+    `RETURNING LEARNER: your last reply in this thread was ${days} days ago, so expect some rust.`,
+    "- Before any new checkpoint, recap in 2–3 sentences what this thread covered and where it left off.",
+    "- Then ask one warm-up question at the level of the last checkpoint the learner got right (not the next, harder one). Move on only after they answer it.",
+    "- Forgetting details after a long break is normal: re-explain briefly instead of lowering the mastery score, unless the gap persists after the recap.",
+  ].join("\n");
+}
 
 export function buildTutorSystemPrompt(ctx: LearnerContext): string {
   const curriculum = loadCurriculum();
@@ -69,6 +85,7 @@ export function buildTutorSystemPrompt(ctx: LearnerContext): string {
       `CURRENT TOPIC: ${currentTopic.id} — ${currentTopic.title} (mastery ${score}/100).`,
       `Topic scope: ${currentTopic.summary.trim()}`,
       current?.notes ? `Last tutor note on this topic: ${current.notes}` : "",
+      returningBlock(ctx.daysSinceLastReply),
       "",
       "THREAD SCOPE — this is the most important rule:",
       `- This conversation thread belongs to "${currentTopic.title}" only. Teach and quiz only this topic (briefly revisiting a prerequisite is fine when a gap shows up).`,

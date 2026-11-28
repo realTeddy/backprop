@@ -1,7 +1,6 @@
 import type { UIMessage } from "ai";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { deserializeStoredTutorMessage } from "@/lib/ai/tutor-stored-message";
-import { decryptMessage } from "@/lib/crypto/conversations";
 
 export const runtime = "nodejs";
 
@@ -42,24 +41,13 @@ export async function GET() {
     const { data: rows } = await supabase
       .from("tutor_messages")
       .select(
-        "session_id, role, ciphertext_b64, nonce_b64, provider, model, created_at",
+        "session_id, role, content, provider, model, created_at",
       )
-      .in("session_id", sessionIds);
+      .in("session_id", sessionIds)
+      .order("created_at", { ascending: true })
+      .order("id", { ascending: true });
     messages = (rows ?? []).map((m) => {
-      const ciphertext = Buffer.from(m.ciphertext_b64 as string, "base64");
-      const nonce = Buffer.from(m.nonce_b64 as string, "base64");
-      let plaintext = "";
-      let parts: UIMessage["parts"] = [];
-      try {
-        const parsed = deserializeStoredTutorMessage(
-          decryptMessage({ ciphertext, nonce }),
-        );
-        plaintext = parsed.plaintext;
-        parts = parsed.parts;
-      } catch (err) {
-        plaintext = `[decryption failed: ${(err as Error).message}]`;
-        parts = [{ type: "text", text: plaintext, state: "done" }];
-      }
+      const { plaintext, parts } = deserializeStoredTutorMessage(m.content ?? "");
       return {
         session_id: m.session_id,
         role: m.role,
