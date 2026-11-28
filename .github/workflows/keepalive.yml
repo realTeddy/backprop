@@ -1,0 +1,25 @@
+# Backup for the Vercel cron in vercel.json: pings the keep-alive endpoint so
+# the Supabase free-tier project is never paused for inactivity.
+# Setup (repo → Settings → Secrets and variables → Actions):
+#   variable KEEPALIVE_URL  = https://<your-app>/api/cron/keepalive
+#   secret   CRON_SECRET    = same value as the CRON_SECRET env var on Vercel
+# Skips silently if KEEPALIVE_URL isn't set.
+name: keepalive
+
+on:
+  schedule:
+    - cron: "41 4 * * 1,4"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    if: ${{ vars.KEEPALIVE_URL != '' }}
+    steps:
+      - name: Ping keep-alive endpoint
+        env:
+          KEEPALIVE_URL: ${{ vars.KEEPALIVE_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          curl --fail --silent --show-error --max-time 30 \
+            -H "Authorization: Bearer ${CRON_SECRET}" "$KEEPALIVE_URL"

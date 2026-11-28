@@ -26,3 +26,6 @@ test-results/
 *.tsbuildinfo
 next-env.d.ts
 .worktrees/
+
+# one-off local data-fix plans (contain user/session ids)
+scripts/local/

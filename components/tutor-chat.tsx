@@ -10,6 +10,7 @@ import { TutorChatMessage } from "@/components/tutor-chat-message";
 import { createTutorChatTransport, type TutorMode } from "@/lib/ai/tutor-transport";
 import type { TutorInlinePyodideCapability } from "@/lib/ai/tutor-inline-pyodide";
 import { splitTutorMessageParts } from "@/lib/ai/tutor-message-parts";
+import { findTopicCompletion } from "@/lib/ai/topic-completion";
 
 type Mode = TutorMode;
 
@@ -34,6 +35,8 @@ export function TutorChat(props: {
   initialMessages?: UIMessage[];
   initialSessionId?: string | null;
   onAssistantMessage?: (text: string) => void;
+  /** Render a past (closed) thread without a composer. */
+  readOnly?: boolean;
 }) {
   const {
     mode,
@@ -43,6 +46,7 @@ export function TutorChat(props: {
     initialMessages = [],
     initialSessionId = null,
     onAssistantMessage,
+    readOnly = false,
   } = props;
   const [choice, setChoice] = useState<{
     provider: ProviderId;
@@ -99,10 +103,14 @@ export function TutorChat(props: {
   // Kick the session off with an initial user message once we have a key.
   const [seeded, setSeeded] = useState(false);
   useEffect(() => {
-    if (!hydrated || !choice || seeded || !initialUserMessage) return;
+    if (readOnly || !hydrated || !choice || seeded || !initialUserMessage) return;
     setSeeded(true);
     void sendMessage({ text: initialUserMessage });
-  }, [hydrated, choice, seeded, initialUserMessage, sendMessage]);
+  }, [readOnly, hydrated, choice, seeded, initialUserMessage, sendMessage]);
+
+  const topicClosed = messages.some(
+    (m) => m.role === "assistant" && findTopicCompletion(m.parts) !== null,
+  );
 
   useEffect(() => {
     if (!onAssistantMessage) return;
@@ -123,7 +131,7 @@ export function TutorChat(props: {
     return <p className="text-sm text-neutral-500">Loading…</p>;
   }
 
-  if (!choice) {
+  if (!choice && !readOnly) {
     return (
       <div className="rounded-md border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900 dark:border-amber-800 dark:bg-amber-950 dark:text-amber-200">
         No API key configured.{" "}
@@ -158,6 +166,15 @@ export function TutorChat(props: {
         </p>
       )}
 
+      {readOnly ? null : topicClosed ? (
+        <p className="border-t border-neutral-200 pt-4 text-sm text-neutral-600 dark:border-neutral-800 dark:text-neutral-400">
+          This topic&apos;s thread is closed. Pick your next topic above, or{" "}
+          <Link href={`/learn/${topicId ?? ""}?review=1`} className="underline">
+            start a fresh review thread
+          </Link>
+          .
+        </p>
+      ) : (
       <form
         onSubmit={onSubmit}
         className="flex items-end gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800"
@@ -185,6 +202,7 @@ export function TutorChat(props: {
           Send
         </button>
       </form>
+      )}
     </div>
   );
 }

@@ -69,6 +69,16 @@ See [`/root/.claude/plans/ai-ml-learning-companion-atomic-thunder.md`](https://c
 | `pnpm db:generate` | Drizzle: generate a migration from schema diff |
 | `pnpm db:migrate` | Drizzle: apply pending migrations |
 
+## Keeping the database awake
+
+Supabase free-tier projects pause after about a week without database traffic.
+`GET /api/cron/keepalive` runs a tiny query. `vercel.json` schedules it
+every 3 days via Vercel Cron, about 10 calls a month.
+`.github/workflows/keepalive.yml` is an optional backup that runs Monday and
+Thursday. Set `CRON_SECRET` in the Vercel project env (Vercel Cron sends
+it as a Bearer token automatically). For the GitHub backup, add a repo variable
+`KEEPALIVE_URL` and a repo secret `CRON_SECRET`.
+
 ## Privacy
 
 API keys (Phase C) are stored in browser `localStorage` only — never persisted
