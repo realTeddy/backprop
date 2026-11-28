@@ -2,6 +2,13 @@ import { tool } from "ai";
 import { z } from "zod";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadCurriculum } from "@/lib/curriculum/graph";
+import { masteryMap, MASTERY_UNLOCK_THRESHOLD } from "@/lib/curriculum/prerequisites";
+import { recommendNextTopics } from "@/lib/curriculum/progress";
+import {
+  COMPLETE_TOPIC_TOOL_NAME,
+  type CompleteTopicOutput,
+} from "@/lib/ai/topic-completion";
+import { normalizeTopicId, topicWithAncestors } from "@/lib/curriculum/topic-id";
 import type { TutorInlinePyodideCapability } from "@/lib/ai/tutor-inline-pyodide";
 import {
   tutorPyodideSectionsPayloadSchema,
@@ -18,9 +25,28 @@ export function buildTutorTools(args: {
   supabase: SupabaseClient;
   userId: string;
   uiCapabilities?: TutorInlinePyodideCapability;
+  /** When set (teach mode), mastery/assessment writes are scoped to this topic + its prerequisites. */
+  currentTopicId?: string | null;
+  sessionId?: string | null;
 }) {
-  const { supabase, userId, uiCapabilities } = args;
+  const { supabase, userId, uiCapabilities, currentTopicId = null, sessionId = null } =
+    args;
   const curriculum = loadCurriculum();
+  const scope = currentTopicId
+    ? topicWithAncestors(currentTopicId, curriculum)
+    : null;
+
+  /** Resolve a model-supplied topic id and enforce the thread's topic scope. */
+  function resolveTopic(raw: string): { id: string } | { error: string } {
+    const id = normalizeTopicId(raw, curriculum);
+    if (!id) return { error: `Unknown topic: ${raw}` };
+    if (scope && !scope.has(id)) {
+      return {
+        error: `This thread is scoped to "${currentTopicId}". Do not teach or score "${id}" here — tell the learner to open it from the mastery map (or call ${COMPLETE_TOPIC_TOOL_NAME} if the current topic is done).`,
+      };
+    }
+    return { id };
+  }
 
   return {
     fetch_topic: tool({
@@ -52,10 +78,10 @@ export function buildTutorTools(args: {
         score: z.number().int().min(0).max(100),
         rationale: z.string().min(1).max(280),
       }),
-      execute: async ({ topic_id, score, rationale }) => {
-        if (!curriculum.byId.has(topic_id)) {
-          return { error: `Unknown topic: ${topic_id}` };
-        }
+      execute: async ({ topic_id: rawTopicId, score, rationale }) => {
+        const resolved = resolveTopic(rawTopicId);
+        if ("error" in resolved) return resolved;
+        const topic_id = resolved.id;
         const { error } = await supabase
           .from("topic_mastery")
           .upsert(
@@ -69,7 +95,13 @@ export function buildTutorTools(args: {
             { onConflict: "user_id,topic_id" },
           );
         if (error) return { error: error.message };
-        return { ok: true, topic_id, score };
+        return {
+          ok: true,
+          topic_id,
+          title: curriculum.byId.get(topic_id)!.title,
+          score,
+          unlocked: score >= MASTERY_UNLOCK_THRESHOLD,
+        };
       },
     }),
 
@@ -85,11 +117,13 @@ export function buildTutorTools(args: {
         feedback: z.string().optional(),
       }),
       execute: async (args) => {
+        const resolved = resolveTopic(args.topic_id);
+        if ("error" in resolved) return resolved;
         const { error, data } = await supabase
           .from("assessments")
           .insert({
             user_id: userId,
-            topic_id: args.topic_id,
+            topic_id: resolved.id,
             kind: args.kind,
             prompt: args.prompt,
             response: args.response ?? null,
@@ -102,6 +136,58 @@ export function buildTutorTools(args: {
         return { id: data.id };
       },
     }),
+    ...(currentTopicId
+      ? {
+          [COMPLETE_TOPIC_TOOL_NAME]: tool({
+            description: `Close this topic's thread once the learner has demonstrated mastery (score >= ${MASTERY_UNLOCK_THRESHOLD}). Saves the final score, ends the session, and shows the learner a completion card with buttons to the next topics. After calling it, congratulate briefly and stop teaching — do not start the next topic in this thread.`,
+            inputSchema: z.object({
+              score: z.number().int().min(MASTERY_UNLOCK_THRESHOLD).max(100),
+              summary: z
+                .string()
+                .min(1)
+                .max(280)
+                .describe("One or two sentences on what the learner can now do."),
+            }),
+            execute: async ({ score, summary }): Promise<CompleteTopicOutput> => {
+              const topic = curriculum.byId.get(currentTopicId)!;
+              const now = new Date().toISOString();
+              const { error } = await supabase.from("topic_mastery").upsert(
+                {
+                  user_id: userId,
+                  topic_id: topic.id,
+                  score,
+                  last_practiced_at: now,
+                  notes: summary,
+                },
+                { onConflict: "user_id,topic_id" },
+              );
+              if (error) return { error: error.message };
+
+              if (sessionId) {
+                await supabase
+                  .from("tutor_sessions")
+                  .update({ ended_at: now })
+                  .eq("id", sessionId)
+                  .eq("user_id", userId);
+              }
+
+              const { data: rows } = await supabase
+                .from("topic_mastery")
+                .select("topic_id, score")
+                .eq("user_id", userId);
+              const mastery = masteryMap(
+                (rows ?? []).map((r) => ({ topicId: r.topic_id, score: r.score })),
+              );
+              mastery.set(topic.id, score);
+              const next = recommendNextTopics(curriculum, mastery, {
+                justCompleted: topic.id,
+              }).map((t) => ({ id: t.id, title: t.title, summary: t.summary }));
+
+              return { ok: true, topic_id: topic.id, title: topic.title, score, summary, next };
+            },
+          }),
+        }
+      : {}),
     ...(uiCapabilities?.inlinePyodideAllowed
       ? {
           [SHOW_PYODIDE_SECTIONS_TOOL_NAME]: tool({

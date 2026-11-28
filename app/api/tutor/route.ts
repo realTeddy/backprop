@@ -12,6 +12,7 @@ import {
   type ProviderId,
 } from "@/lib/ai/providers";
 import { buildTutorTools } from "@/lib/ai/tools";
+import { loadCurriculum } from "@/lib/curriculum/graph";
 import {
   buildTutorSystemPrompt,
   type LearnerContext,
@@ -102,9 +103,13 @@ async function handle(req: Request) {
       .maybeSingle(),
     supabase
       .from("topic_mastery")
-      .select("topic_id, score")
+      .select("topic_id, score, notes")
       .eq("user_id", user.id),
   ]);
+
+  // Only a real curriculum topic scopes the thread (teach mode).
+  const currentTopicId =
+    mode === "teach" && topicId && loadCurriculum().byId.has(topicId) ? topicId : null;
 
   const learner: LearnerContext = {
     displayName: user.user_metadata?.name ?? null,
@@ -120,21 +125,24 @@ async function handle(req: Request) {
     mastery: (masteryRows ?? []).map((r) => ({
       topicId: r.topic_id,
       score: r.score,
+      notes: r.notes,
     })),
-    currentTopicId: topicId ?? null,
+    currentTopicId,
     mode,
     uiCapabilities: capability,
   };
 
   const system = buildTutorSystemPrompt(learner);
   const languageModel = await resolveModel({ provider, model, apiKey });
+  const resolvedSessionId = sessionId ?? null;
   const tools = buildTutorTools({
     supabase,
     userId: user.id,
     uiCapabilities: capability,
+    currentTopicId,
+    sessionId: resolvedSessionId,
   });
 
-  const resolvedSessionId = sessionId ?? null;
   if (resolvedSessionId) {
     await supabase.from("tutor_sessions").upsert(
       {

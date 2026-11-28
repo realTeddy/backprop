@@ -69,3 +69,35 @@ describe("buildTutorSystemPrompt", () => {
     expect(prompt).toContain("INLINE PYODIDE: not available on this page.");
   });
 });
+
+describe("buildTutorSystemPrompt thread scope", () => {
+  const base = {
+    displayName: null,
+    onboarding: null,
+    mode: "teach" as const,
+    uiCapabilities: { inlinePyodideAllowed: true, staticProjectRuntime: null },
+  };
+
+  it("pins the thread to the current topic and tells the tutor to complete it", () => {
+    const prompt = buildTutorSystemPrompt({
+      ...base,
+      mastery: [{ topicId: "chain-rule", score: 52, notes: "Forward-pass slip." }],
+      currentTopicId: "chain-rule",
+    });
+    expect(prompt).toContain("CURRENT TOPIC: chain-rule");
+    expect(prompt).toContain("mastery 52/100");
+    expect(prompt).toContain("Never start teaching a different curriculum topic in this thread");
+    expect(prompt).toContain("`complete_topic`");
+    expect(prompt).toContain("Last tutor note on this topic: Forward-pass slip.");
+    expect(prompt).not.toContain("ALREADY has");
+  });
+
+  it("tells the tutor to wrap up quickly when the topic is already mastered", () => {
+    const prompt = buildTutorSystemPrompt({
+      ...base,
+      mastery: [{ topicId: "vectors-basics", score: 92 }],
+      currentTopicId: "vectors-basics",
+    });
+    expect(prompt).toContain("The learner ALREADY has 92/100 on this topic");
+  });
+});

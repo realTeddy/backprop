@@ -3,6 +3,8 @@ import type { UIMessage } from "ai";
 import { TutorMessageContent } from "@/components/tutor-message-content";
 import { TutorInlinePyodideSections } from "@/components/tutor-inline-pyodide-sections";
 import { splitTutorMessageParts } from "@/lib/ai/tutor-message-parts";
+import { findMasteryUpdates, findTopicCompletion } from "@/lib/ai/topic-completion";
+import { MasteryChip, TopicCompleteCard } from "@/components/topic-progress-cards";
 
 export type TutorChatMessageProps = {
   id: string;
@@ -14,6 +16,8 @@ export type TutorChatMessageProps = {
 function PureTutorChatMessage(props: TutorChatMessageProps) {
   const { blocks } = splitTutorMessageParts(props.role, props.parts);
   const isUser = props.role === "user";
+  const completion = isUser ? null : findTopicCompletion(props.parts);
+  const masteryUpdates = isUser || completion ? [] : findMasteryUpdates(props.parts);
 
   return (
     <div
@@ -39,6 +43,10 @@ function PureTutorChatMessage(props: TutorChatMessageProps) {
           ) : null}
         </Fragment>
       ))}
+      {masteryUpdates.map((u, i) => (
+        <MasteryChip key={`${props.id}-mastery-${i}`} update={u} />
+      ))}
+      {completion ? <TopicCompleteCard completion={completion} /> : null}
     </div>
   );
 }
