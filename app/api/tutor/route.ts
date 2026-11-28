@@ -19,7 +19,6 @@ import {
 } from "@/lib/ai/tutor-system-prompt";
 import { tutorInlinePyodideCapabilitySchema } from "@/lib/ai/tutor-inline-pyodide";
 import { serializeStoredTutorMessage } from "@/lib/ai/tutor-stored-message";
-import { encryptMessage } from "@/lib/crypto/conversations";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -111,6 +110,25 @@ async function handle(req: Request) {
   const currentTopicId =
     mode === "teach" && topicId && loadCurriculum().byId.has(topicId) ? topicId : null;
 
+  // Gap since the tutor last replied in this thread (ignores failed attempts
+  // that stored only a user message), so a returning learner gets a recap.
+  let daysSinceLastReply: number | null = null;
+  if (currentTopicId && sessionId) {
+    const { data: lastReply } = await supabase
+      .from("tutor_messages")
+      .select("created_at")
+      .eq("session_id", sessionId)
+      .eq("role", "assistant")
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lastReply?.created_at) {
+      daysSinceLastReply = Math.floor(
+        (Date.now() - new Date(lastReply.created_at).getTime()) / 86_400_000,
+      );
+    }
+  }
+
   const learner: LearnerContext = {
     displayName: user.user_metadata?.name ?? null,
     onboarding: onboardingRow
@@ -129,6 +147,7 @@ async function handle(req: Request) {
     })),
     currentTopicId,
     mode,
+    daysSinceLastReply,
     uiCapabilities: capability,
   };
 
@@ -178,30 +197,23 @@ async function handle(req: Request) {
         const inserts: Array<{
           session_id: string;
           role: "user" | "assistant";
-          ciphertext_b64: string;
-          nonce_b64: string;
+          content: string;
           provider?: string;
           model?: string;
         }> = [];
         if (lastUser) {
-          const enc = encryptMessage(serializeStoredTutorMessage(lastUser.parts));
           inserts.push({
             session_id: resolvedSessionId,
             role: "user",
-            ciphertext_b64: enc.ciphertext.toString("base64"),
-            nonce_b64: enc.nonce.toString("base64"),
+            content: serializeStoredTutorMessage(lastUser.parts),
           });
         }
 
         if (responseMessage.parts.length > 0) {
-          const enc = encryptMessage(
-            serializeStoredTutorMessage(responseMessage.parts),
-          );
           inserts.push({
             session_id: resolvedSessionId,
             role: "assistant",
-            ciphertext_b64: enc.ciphertext.toString("base64"),
-            nonce_b64: enc.nonce.toString("base64"),
+            content: serializeStoredTutorMessage(responseMessage.parts),
             provider,
             model,
           });

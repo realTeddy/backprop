@@ -1,5 +1,6 @@
 import {
   bigserial,
+  boolean,
   integer,
   jsonb,
   pgEnum,
@@ -79,8 +80,8 @@ export const tutorMessages = pgTable("tutor_messages", {
   id: bigserial("id", { mode: "number" }).primaryKey(),
   sessionId: uuid("session_id").notNull(),
   role: tutorRole("role").notNull(),
-  ciphertextB64: text("ciphertext_b64").notNull(),
-  nonceB64: text("nonce_b64").notNull(),
+  /** JSON envelope `{version: 1, parts}`. Stored as plain text (not encrypted). */
+  content: text("content").notNull(),
   provider: text("provider"),
   model: text("model"),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
@@ -93,5 +94,36 @@ export const codeSubmissions = pgTable("code_submissions", {
   source: text("source").notNull(),
   runtime: codeRuntime("runtime").notNull(),
   result: jsonb("result"),
+  createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+});
+
+export const lessonProgress = pgTable(
+  "lesson_progress",
+  {
+    userId: uuid("user_id").notNull(),
+    lessonId: text("lesson_id").notNull(),
+    topicId: text("topic_id").notNull(),
+    currentStep: integer("current_step").notNull().default(0),
+    score: integer("score"),
+    startedAt: timestamp("started_at", { withTimezone: true }).defaultNow().notNull(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).defaultNow().notNull(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (table) => ({
+    pk: primaryKey({ columns: [table.userId, table.lessonId] }),
+  }),
+);
+
+/** kind: answer | hint | reveal | step | help | complete */
+export const lessonEvents = pgTable("lesson_events", {
+  id: bigserial("id", { mode: "number" }).primaryKey(),
+  userId: uuid("user_id").notNull(),
+  lessonId: text("lesson_id").notNull(),
+  topicId: text("topic_id").notNull(),
+  step: integer("step"),
+  exerciseId: text("exercise_id"),
+  kind: text("kind").notNull(),
+  correct: boolean("correct"),
+  payload: jsonb("payload").notNull().default({}),
   createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
 });

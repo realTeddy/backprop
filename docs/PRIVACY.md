@@ -18,9 +18,12 @@ id (a UUID). We attach the following to that user id:
   it was last practiced.
 - **Assessments**: prompts and your responses for diagnostic questions and
   exercises.
-- **Tutor sessions and messages**: each chat with the tutor. Messages are
-  encrypted at rest with ChaCha20-Poly1305 using a key held only by the
-  server; the database stores ciphertext + a per-message nonce.
+- **Tutor sessions and messages**: each chat with the AI helper, stored as
+  plain text (not encrypted) so the curriculum can be adapted to you. Don't
+  put anything sensitive in a chat. Your AI provider also sees every message.
+- **Lesson activity**: lessons started and finished, each exercise answer
+  (right or wrong), hints and solutions revealed, and questions you ask the
+  AI helper. This drives your mastery scores and is used to adapt lessons.
 - **Code submissions**: code you run inside the app, plus its result.
 
 ## What we do **not** store
@@ -39,15 +42,11 @@ id (a UUID). We attach the following to that user id:
 - **Supabase** (Postgres + Auth) hosted in the region you selected when you
   created the project. Row-level security policies ensure each authenticated
   user can only read or write their own rows.
-- The conversation-history encryption key is set as the
-  `CONVERSATIONS_ENC_KEY` environment variable on the server. Operators
-  should rotate it periodically; rotated keys make older messages
-  un-decryptable, which is the intended security boundary.
 
 ## Your controls
 
 - **Export.** `Settings → Your data → Download export` returns a single JSON
-  file containing all of the above (with conversation messages decrypted).
+  file containing all of the above (including tutor messages and lesson activity).
 - **Delete.** `Settings → Your data → Delete my account` deletes your
   Supabase auth user. All rows in our public schema cascade with that
   delete, including tutor history. The action is immediate and cannot be

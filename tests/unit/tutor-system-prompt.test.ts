@@ -100,4 +100,26 @@ describe("buildTutorSystemPrompt thread scope", () => {
     });
     expect(prompt).toContain("The learner ALREADY has 92/100 on this topic");
   });
+  it("asks for a recap and warm-up when the learner returns after a break", () => {
+    const prompt = buildTutorSystemPrompt({
+      ...base,
+      mastery: [{ topicId: "chain-rule", score: 52 }],
+      currentTopicId: "chain-rule",
+      daysSinceLastReply: 99,
+    });
+    expect(prompt).toContain("RETURNING LEARNER: your last reply in this thread was 99 days ago");
+    expect(prompt).toContain("warm-up question");
+  });
+
+  it("skips the recap for a recent or new thread", () => {
+    for (const daysSinceLastReply of [null, 0, 6]) {
+      const prompt = buildTutorSystemPrompt({
+        ...base,
+        mastery: [],
+        currentTopicId: "chain-rule",
+        daysSinceLastReply,
+      });
+      expect(prompt).not.toContain("RETURNING LEARNER");
+    }
+  });
 });

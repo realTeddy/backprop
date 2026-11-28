@@ -1,5 +1,6 @@
 "use client";
 
+import { ChatPrivacyNote } from "@/components/chat-privacy-note";
 import Link from "next/link";
 import type { UIMessage } from "ai";
 import { useChat } from "@ai-sdk/react";
@@ -175,6 +176,7 @@ export function TutorChat(props: {
           .
         </p>
       ) : (
+      <div className="space-y-2">
       <form
         onSubmit={onSubmit}
         className="flex items-end gap-2 border-t border-neutral-200 pt-4 dark:border-neutral-800"
@@ -202,6 +204,8 @@ export function TutorChat(props: {
           Send
         </button>
       </form>
+      <ChatPrivacyNote />
+      </div>
       )}
     </div>
   );

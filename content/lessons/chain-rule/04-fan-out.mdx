@@ -1,0 +1,182 @@
+<Lesson>
+
+<Step title="One variable, two uses">
+
+In the last lesson, $t$ fed two places, and its gradient was the **sum** over both paths. This happens all the time in networks: one input feeds every neuron in the next layer, and one weight gets used for every example in a batch. It has a name: **fan-out**.
+
+Simplest case: $f = xy + x$. Here $x$ is used twice, once inside the product and once on its own.
+
+<CompGraph
+  nodes={[
+    { id: "x", kind: "input", value: 3 },
+    { id: "y", kind: "input", value: 5 },
+    { id: "xy", op: "mul", inputs: ["x", "y"], label: "xy" },
+    { id: "f", op: "add", inputs: ["xy", "x"] },
+  ]}
+>
+
+Step to the end. At $x$ the backward pass adds two contributions: $5$ via the product and $1$ via the direct edge, so $\frac{\partial f}{\partial x} = 6$. Check with ordinary calculus: $\frac{\partial}{\partial x}(xy + x) = y + 1 = 6$ ✓.
+
+</CompGraph>
+
+</Step>
+
+<Step title="Why add?">
+
+Use the nudge picture again. Nudge $x$ by a tiny $\varepsilon$:
+
+- Through the product, $xy$ changes by $y\varepsilon = 5\varepsilon$.
+- Through the direct edge, $f$ changes by $1\cdot\varepsilon$.
+
+Both changes land in $f$ **at the same time**, so they add: $f$ changes by $(5 + 1)\varepsilon$.
+
+<Choice id="fanout-nudge">
+
+With $x = 3,\ y = 5$, you nudge $x$ up by $0.01$. By about how much does $f = xy + x$ change?
+
+<Option correct>$0.06$</Option>
+<Option>$0.05$</Option>
+<Option>$0.01$</Option>
+<Option>$0.0005$ (the two rates multiply)</Option>
+
+<Hint>
+
+The gradient is $5 + 1$. Rates **along** a path multiply, but separate paths **add**.
+
+</Hint>
+
+<Solution>
+
+$\Delta f \approx \frac{\partial f}{\partial x}\cdot\Delta x = 6 \cdot 0.01 = 0.06$.
+
+</Solution>
+
+</Choice>
+
+<Callout type="insight" title="The two rules of backprop">
+
+1. **Along a path, multiply** local derivatives (upstream × local).
+2. **Where paths meet, add**: a node's gradient is the sum over everything it feeds.
+
+That's all there is. Everything else is bookkeeping.
+
+</Callout>
+
+</Step>
+
+<Step title="Worked example">
+
+$f = x^2 + 3x$ at $x = 2$, built as a graph: $x$ feeds a square node and a times-3 node.
+
+<CompGraph
+  revealed
+  nodes={[
+    { id: "x", kind: "input", value: 2 },
+    { id: "c3", kind: "input", value: 3, label: "3", constant: true },
+    { id: "sq", op: "square", inputs: ["x"], label: "x^2" },
+    { id: "m", op: "mul", inputs: ["c3", "x"], label: "3x" },
+    { id: "f", op: "add", inputs: ["sq", "m"] },
+  ]}
+/>
+
+| path | upstream × local | contribution |
+|---|---|---|
+| $x \to x^2 \to f$ | $1 \cdot 2x = 1 \cdot 4$ | $4$ |
+| $x \to 3x \to f$ | $1 \cdot 3$ | $3$ |
+| **total** $\frac{\partial f}{\partial x}$ | $4 + 3$ | $7$ |
+
+Check: $\frac{d}{dx}(x^2 + 3x) = 2x + 3 = 7$ ✓.
+
+</Step>
+
+<Step title="Fill in the graph yourself">
+
+$f = (x + y)\cdot x$ with $x = 2,\ y = 3$. Here $s = x + y$, and $x$ is used twice: once inside $s$ and once directly in the product.
+
+Type the forward values under the nodes and the gradients above them, then press **Check**.
+
+<CompGraph
+  quiz={{ id: "fanout-graph", values: ["s", "f"], grads: ["s", "x", "y"] }}
+  nodes={[
+    { id: "x", kind: "input", value: 2 },
+    { id: "y", kind: "input", value: 3 },
+    { id: "s", op: "add", inputs: ["x", "y"] },
+    { id: "f", op: "mul", inputs: ["s", "x"] },
+  ]}
+>
+
+<Hint>
+
+Start at the top: $\frac{\partial f}{\partial f} = 1$. For $f = s\cdot x$, the local derivative with respect to $s$ is $x$, and with respect to $x$ (the direct edge) it's $s$. Then $x$ also gets the gradient coming back through $s$. Add the two.
+
+</Hint>
+
+<Solution>
+
+- Forward: $s = 5$, $f = 10$
+- $\frac{\partial f}{\partial s} = x = 2$
+- $\frac{\partial f}{\partial y} = \frac{\partial f}{\partial s}\cdot 1 = 2$
+- $\frac{\partial f}{\partial x} = \underbrace{s}_{\text{direct}} + \underbrace{2 \cdot 1}_{\text{via } s} = 5 + 2 = 7$
+- Check: $f = x^2 + xy$, so $\frac{\partial f}{\partial x} = 2x + y = 7$ ✓
+
+</Solution>
+
+</CompGraph>
+
+</Step>
+
+<Step title="Fan-out inside a network">
+
+One input $x$ feeds two neurons, with weights $w_1$ and $w_2$:
+
+$$
+h_1 = w_1 x, \qquad h_2 = w_2 x, \qquad L = h_1^2 + h_2^2
+$$
+
+Use $x = 2,\ w_1 = 3,\ w_2 = -1$. You want $\frac{\partial L}{\partial x}$, which is how much the loss cares about this input. It comes back along **both** neurons.
+
+<Exercise id="two-neurons">
+
+<Blank name="h1" label="h_1" answer={6} />
+<Blank name="h2" label="h_2" answer={-2} />
+<Blank name="L" label="L" answer={40} />
+<Blank name="g1" label="\frac{\partial L}{\partial h_1}" answer={12} />
+<Blank name="g2" label="\frac{\partial L}{\partial h_2}" answer={-4} />
+<Blank name="gx" label="\frac{\partial L}{\partial x}" answer={40} />
+
+<Hint>
+
+$\frac{\partial L}{\partial h_1} = 2h_1$. Then each path to $x$ multiplies by that neuron's weight: $\frac{\partial L}{\partial x} = \frac{\partial L}{\partial h_1}w_1 + \frac{\partial L}{\partial h_2}w_2$. Watch the sign: $(-4)(-1)$ is positive.
+
+</Hint>
+
+<Solution>
+
+- $h_1 = 6$, $h_2 = -2$, $L = 36 + 4 = 40$
+- $\frac{\partial L}{\partial h_1} = 12$, $\frac{\partial L}{\partial h_2} = -4$
+- $\frac{\partial L}{\partial x} = 12 \cdot 3 + (-4)(-1) = 36 + 4 = 40$
+
+</Solution>
+
+</Exercise>
+
+Here it is as a graph, so you can check each piece:
+
+<CompGraph
+  nodes={[
+    { id: "w1", kind: "input", value: 3, label: "w_1" },
+    { id: "x", kind: "input", value: 2 },
+    { id: "w2", kind: "input", value: -1, label: "w_2" },
+    { id: "h1", op: "mul", inputs: ["w1", "x"], label: "h_1" },
+    { id: "h2", op: "mul", inputs: ["w2", "x"], label: "h_2" },
+    { id: "s1", op: "square", inputs: ["h1"], label: "h_1^2" },
+    { id: "s2", op: "square", inputs: ["h2"], label: "h_2^2" },
+    { id: "L", op: "add", inputs: ["s1", "s2"] },
+  ]}
+/>
+
+In a real layer, $x$ feeds hundreds of neurons, and its gradient is the sum of hundreds of terms. In matrix form that sum becomes a matrix multiplication, which is where **Jacobians** (the next topic) come in.
+
+</Step>
+
+</Lesson>

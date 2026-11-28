@@ -1,3 +1,4 @@
+import { lessonsForTopic, topicHasLessons } from "@/lib/lessons/registry";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -36,7 +37,7 @@ export default async function DashboardPage() {
   if (!onboarding?.completed_at) redirect("/onboarding");
 
   const since = activityWindowStart();
-  const [masteryRes, assessmentsRes, messagesRes] = await Promise.all([
+  const [masteryRes, assessmentsRes, messagesRes, lessonEventsRes, lessonProgressRes] = await Promise.all([
     supabase
       .from("topic_mastery")
       .select("topic_id, score, last_practiced_at, notes")
@@ -52,6 +53,16 @@ export default async function DashboardPage() {
       .select("created_at")
       .eq("role", "user")
       .gte("created_at", since),
+    supabase
+      .from("lesson_events")
+      .select("created_at")
+      .eq("user_id", user.id)
+      .in("kind", ["answer", "step"])
+      .gte("created_at", since),
+    supabase
+      .from("lesson_progress")
+      .select("lesson_id, completed_at")
+      .eq("user_id", user.id),
   ]);
   if (masteryRes.error) throw masteryRes.error;
 
@@ -79,7 +90,16 @@ export default async function DashboardPage() {
   const timestamps = [
     ...(assessmentsRes.data ?? []).map((r) => r.created_at as string),
     ...(messagesRes.data ?? []).map((r) => r.created_at as string),
+    ...(lessonEventsRes.data ?? []).map((r) => r.created_at as string),
   ];
+
+  // For a topic with authored lessons, "continue" goes straight to the next lesson.
+  const lessonState = new Map(
+    (lessonProgressRes.data ?? []).map((r) => [r.lesson_id as string, Boolean(r.completed_at)]),
+  );
+  const nextTopicLessons = next ? lessonsForTopic(next.id) : [];
+  const nextLessonUp = nextTopicLessons.find((l) => !lessonState.get(l.id)) ?? null;
+  const nextHref = nextLessonUp ? `/learn/${next!.id}/${nextLessonUp.slug}` : next ? `/learn/${next.id}` : "/dashboard";
 
   const tracks: Array<{ key: "math" | "code"; label: string }> = [
     { key: "math", label: "Math" },
@@ -101,9 +121,18 @@ export default async function DashboardPage() {
                 {notes.get(next.id) ?? next.summary}
               </p>
               <ScoreBar score={mastery.get(next.id) ?? 0} />
+              {nextLessonUp && (
+                <p className="text-sm">
+                  <span className="text-neutral-500">
+                    Lesson {nextTopicLessons.indexOf(nextLessonUp) + 1} of {nextTopicLessons.length}:
+                  </span>{" "}
+                  <span className="font-medium">{nextLessonUp.title}</span>
+                  <span className="text-neutral-500"> · {nextLessonUp.minutes} min</span>
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-3 pt-1">
                 <Link
-                  href={`/learn/${next.id}`}
+                  href={nextHref as never}
                   className="rounded-md bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-500"
                 >
                   {(mastery.get(next.id) ?? 0) > 0 ? "Continue" : "Start"} →
@@ -334,6 +363,11 @@ function TopicCard(props: {
           {upNext && (
             <span className="rounded-full bg-blue-600 px-2 py-0.5 text-[10px] font-medium text-white">
               Up next
+            </span>
+          )}
+          {topicHasLessons(topic.id) && (
+            <span className="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-medium text-indigo-800 dark:bg-indigo-950 dark:text-indigo-300">
+              Interactive
             </span>
           )}
           {topic.optional && (

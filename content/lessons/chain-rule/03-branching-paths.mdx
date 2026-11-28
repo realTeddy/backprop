@@ -1,0 +1,183 @@
+<Lesson>
+
+<Step title="Two roads to the same place">
+
+So far every value had **one** path to the loss. Now picture walking across a hilly field. Your height $f$ depends on where you stand, $(x, y)$. As time $t$ passes, you move, so both $x$ and $y$ change.
+
+$$
+t \;\longrightarrow\; \begin{matrix} x \\ y \end{matrix} \;\longrightarrow\; f(x, y)
+$$
+
+How fast does your height change? Both coordinates move you, so you add up what each one contributes:
+
+$$
+\frac{df}{dt} = \underbrace{\frac{\partial f}{\partial x}\,\frac{dx}{dt}}_{\text{via } x} \;+\; \underbrace{\frac{\partial f}{\partial y}\,\frac{dy}{dt}}_{\text{via } y}
+$$
+
+That's the **multivariable chain rule**. Each path is an ordinary chain (multiply along it), and the paths are **added**.
+
+Below, the colours show $f(x, y) = x^2 + y^2$ (a bowl: dark is low, bright is high), and the dashed line is your path. Press **Play**, or drag $t$. Orange is the gradient (uphill), green is your velocity, and the bars show the two contributions adding up to $\frac{df}{dt}$.
+
+<PathOnSurface surface="bowl" path="line" t={0.5} />
+
+Notice the moment the total bar crosses zero: that's when you're at the lowest point of your path, and the small plot's tangent goes flat.
+
+</Step>
+
+<Step title="When the contributions cancel">
+
+Now walk in a circle around the bottom of the bowl.
+
+<PathOnSurface surface="bowl" path="circle" t={0.6} />
+
+<Choice id="circle-cancel">
+
+On the circle, $\frac{df}{dt}$ stays at $0$ the whole time. Why?
+
+<Option correct>The two contributions are always equal and opposite: you're walking along a level curve, at right angles to the gradient</Option>
+<Option>Both partial derivatives are zero on the circle</Option>
+<Option>The velocity is zero</Option>
+<Option>The chain rule doesn't apply to circular paths</Option>
+
+<Hint>
+
+Look at the two bars while it plays. Are they zero, or just cancelling? And look at the angle between the orange and green arrows.
+
+</Hint>
+
+<Solution>
+
+Both bars are non-zero but always cancel. On the circle $x^2 + y^2 = 4$, so height never changes. Geometrically, the velocity (green) is perpendicular to the gradient (orange). The sum $\frac{\partial f}{\partial x}\frac{dx}{dt} + \frac{\partial f}{\partial y}\frac{dy}{dt}$ is the **dot product** of the gradient with the velocity, and perpendicular vectors have dot product $0$.
+
+</Solution>
+
+</Choice>
+
+<Callout type="insight">
+
+$\frac{df}{dt} = \nabla f \cdot \mathbf{v}$: the gradient dotted with the velocity. Walk along the gradient and height changes fastest. Walk perpendicular to it and height doesn't change at all.
+
+</Callout>
+
+</Step>
+
+<Step title="Worked example">
+
+$f(x, y) = x^2 y$ with $x = 2t$ and $y = t + 1$. Find $\frac{df}{dt}$ at $t = 1$.
+
+| step | value |
+|---|---|
+| where are we? $x = 2\cdot 1,\ y = 1 + 1$ | $x = 2,\ y = 2$ |
+| $\frac{\partial f}{\partial x} = 2xy = 2\cdot2\cdot2$ | $8$ |
+| $\frac{\partial f}{\partial y} = x^2 = 2^2$ | $4$ |
+| $\frac{dx}{dt} = 2,\ \frac{dy}{dt} = 1$ | |
+| $\frac{df}{dt} = 8 \cdot 2 + 4 \cdot 1$ | $20$ |
+
+**Check by brute force.** Substitute first: $f = (2t)^2(t+1) = 4t^3 + 4t^2$, so $f'(t) = 12t^2 + 8t = 20$ at $t = 1$. ✓ Same answer. The chain rule just lets you skip the substitution, and in a neural network substitution is hopeless.
+
+</Step>
+
+<Step title="Your turn">
+
+$f(x, y) = xy + y^2$ with $x = 3t$ and $y = t - 1$. Find $\frac{df}{dt}$ at $t = 2$. Follow the table.
+
+<Exercise id="mv-chain">
+
+<Blank name="x" label="x" answer={6} />
+<Blank name="y" label="y" answer={1} />
+<Blank name="fx" label="\frac{\partial f}{\partial x}" answer={1} />
+<Blank name="fy" label="\frac{\partial f}{\partial y}" answer={8} />
+<Blank name="dfdt" label="\frac{df}{dt}" answer={11} />
+
+<Hint>
+
+Treat the other variable as a constant for each partial: $\frac{\partial}{\partial x}(xy + y^2) = y$, and $\frac{\partial}{\partial y}(xy + y^2) = x + 2y$. The path gives $\frac{dx}{dt} = 3$, $\frac{dy}{dt} = 1$.
+
+</Hint>
+
+<Solution>
+
+- $x = 6$, $y = 1$
+- $\frac{\partial f}{\partial x} = y = 1$, $\frac{\partial f}{\partial y} = x + 2y = 8$
+- $\frac{df}{dt} = 1 \cdot 3 + 8 \cdot 1 = 11$
+- Check: $f = 3t(t-1) + (t-1)^2 = 4t^2 - 5t + 1$, $f'(2) = 16 - 5 = 11$ ✓
+
+</Solution>
+
+</Exercise>
+
+</Step>
+
+<Step title="The same thing, as a graph">
+
+Here is that exact exercise as a computational graph. $t$ feeds two places ($x$ and $y$), and $y$ itself feeds two places ($xy$ and $y^2$). Run it to the end of the backward pass and watch what happens at $y$ and at $t$.
+
+<CompGraph
+  nodes={[
+    { id: "c3", kind: "input", value: 3, label: "3", constant: true },
+    { id: "t", kind: "input", value: 2 },
+    { id: "one", kind: "input", value: 1, label: "1", constant: true },
+    { id: "x", op: "mul", inputs: ["c3", "t"] },
+    { id: "y", op: "sub", inputs: ["t", "one"] },
+    { id: "xy", op: "mul", inputs: ["x", "y"], label: "xy" },
+    { id: "yy", op: "square", inputs: ["y"], label: "y^2" },
+    { id: "f", op: "add", inputs: ["xy", "yy"] },
+  ]}
+>
+
+At $y$ the backward explanation shows **two terms added**: one per path out of $y$. At $t$, again two terms: $3 + 8 = 11$. That's exactly your answer.
+
+</CompGraph>
+
+This is the whole of backprop: **multiply along each path, add where paths meet.** A computer does it node by node, so nobody ever writes out every path by hand.
+
+</Step>
+
+<Step title="Practice with the visual">
+
+$f(x, y) = x^2 + 3y$ along the path $x = t - 1.5$, $y = 0.5t - 1$. Work out $\frac{df}{dt}$ at $t = 1$ by hand, then move the slider to $t = 1$ to check.
+
+<PathOnSurface surface="ramp" path="line" t={2.5} />
+
+<Exercise id="ramp-line">
+
+At $t = 1$:
+
+<Blank name="x" label="x" answer={-0.5} />
+<Blank name="fx" label="\frac{\partial f}{\partial x}" answer={-1} />
+<Blank name="dfdt" label="\frac{df}{dt}" answer={0.5} />
+
+<Hint>
+
+$\frac{\partial f}{\partial x} = 2x$ and $\frac{\partial f}{\partial y} = 3$. The path has $\frac{dx}{dt} = 1$ and $\frac{dy}{dt} = 0.5$.
+
+</Hint>
+
+<Solution>
+
+$x = 1 - 1.5 = -0.5$, so $\frac{\partial f}{\partial x} = -1$. Then $\frac{df}{dt} = (-1)(1) + (3)(0.5) = -1 + 1.5 = 0.5$.
+
+</Solution>
+
+</Exercise>
+
+<Choice id="three-paths">
+
+If $f(u, v, w)$ and $u$, $v$, $w$ all depend on $t$, how many terms does $\frac{df}{dt}$ have?
+
+<Option>1</Option>
+<Option>2</Option>
+<Option correct>3</Option>
+<Option>6</Option>
+
+<Solution>
+
+One term per path from $t$ to $f$: $\frac{df}{dt} = \frac{\partial f}{\partial u}\frac{du}{dt} + \frac{\partial f}{\partial v}\frac{dv}{dt} + \frac{\partial f}{\partial w}\frac{dw}{dt}$.
+
+</Solution>
+
+</Choice>
+
+</Step>
+
+</Lesson>

@@ -1,26 +1,26 @@
 # Backprop
 
-An adaptive AI tutor that takes you from linear algebra to building a small GPT
-from scratch. Curriculum follows Karpathy's Zero-to-Hero arc; the tutor
-diagnoses your current level and adapts depth and pacing per topic.
+An adaptive tutor that takes you from linear algebra to building a small GPT
+from scratch. Curriculum follows Karpathy's Zero-to-Hero arc.
 
-## Status
+Topics are taught with **authored, interactive lessons**: step-by-step MDX
+with visuals you can manipulate (computational graphs you run forward and
+backward, draggable function plots, a path over a surface for the
+multivariable chain rule) and exercises that check themselves. Every answer,
+hint and question is logged, and lessons are revised based on where the
+learner struggles. Topics without lessons yet fall back to a bring-your-own-key AI chat
+tutor, and every lesson has an optional "Ask about this step" helper.
 
-**Phase A** — scaffold, Google auth via Supabase, Drizzle schema with
-row-level security, CI. The app shell is live; later phases add the curriculum
-graph (B), the BYOK tutor (C), encrypted conversation persistence (D), the
-Pyodide / Colab code execution layer (E), and the owner-only Copilot
-adapter (F).
-
-See [`/root/.claude/plans/ai-ml-learning-companion-atomic-thunder.md`](https://claude.ai/code) for the full plan.
+See [`docs/LESSONS.md`](docs/LESSONS.md) for the lesson format and the adaptation loop.
 
 ## Stack
 
-- Next.js 15 (App Router) + TypeScript + Tailwind
+- Next.js 16 (App Router) + TypeScript + Tailwind, MDX lessons
+- Mafs and hand-built SVG for interactive math visuals, KaTeX for formulas
 - Supabase (Postgres + Auth + RLS), Google OAuth only
-- Drizzle ORM with hand-authored SQL migrations
-- Vercel AI SDK 5 with OpenAI / Anthropic / Google adapters (Phase C)
-- Pyodide for in-browser Python; Colab deep-link for full-fledged training (Phase E)
+- Drizzle ORM with hand-authored SQL migrations (`lib/db/migrations`)
+- Vercel AI SDK with OpenAI / Anthropic / Google / OpenRouter adapters
+- Pyodide for in-browser Python; Colab deep-link for full-fledged training
 
 ## Local setup
 
@@ -45,7 +45,7 @@ See [`/root/.claude/plans/ai-ml-learning-companion-atomic-thunder.md`](https://c
 
 4. **Apply the schema:**
    ```sh
-   psql "$DATABASE_URL" -f lib/db/migrations/0000_init.sql
+   for f in lib/db/migrations/0*.sql; do psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"; done
    ```
    (Drizzle-kit can also push, but the initial migration includes
    `auth.users` foreign keys and RLS policies that are easier to read in raw
@@ -82,8 +82,9 @@ it as a Bearer token automatically). For the GitHub backup, add a repo variable
 ## Privacy
 
 API keys (Phase C) are stored in browser `localStorage` only — never persisted
-on the server. Conversation history (Phase D) is encrypted at rest with
-XChaCha20-Poly1305 using a server-held key. A one-click delete in
+on the server. Tutor messages and lesson activity are stored as plain text
+(protected by row-level security, not encrypted) so lessons can be adapted;
+the chat UI warns not to share anything sensitive. A one-click delete in
 `/settings/data` removes all user rows and the Supabase auth user. Full
 policy lives at [`docs/PRIVACY.md`](docs/PRIVACY.md) once Phase D ships.
 

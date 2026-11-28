@@ -7,9 +7,10 @@ import { closeTopicThread } from "./actions";
 import { PROJECTS } from "@/lib/curriculum/projects";
 import { buildTutorChatResumeState, type StoredTutorMessage } from "@/lib/ai/tutor-history";
 import { deserializeStoredTutorMessage } from "@/lib/ai/tutor-stored-message";
-import { decryptMessage } from "@/lib/crypto/conversations";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { TutorChat } from "@/components/tutor-chat";
+import { UnitOverview } from "@/components/lessons/unit-overview";
+import { topicHasLessons } from "@/lib/lessons/registry";
 import { PyodideCell } from "@/components/pyodide-cell";
 import { ColabButton } from "@/components/colab-button";
 
@@ -18,10 +19,10 @@ export default async function LearnTopicPage({
   searchParams,
 }: {
   params: Promise<{ topicId: string }>;
-  searchParams: Promise<{ review?: string }>;
+  searchParams: Promise<{ review?: string; chat?: string }>;
 }) {
   const { topicId } = await params;
-  const { review } = await searchParams;
+  const { review, chat } = await searchParams;
   const isReview = review === "1";
   const curriculum = loadCurriculum();
   const topic = curriculum.byId.get(topicId);
@@ -32,6 +33,12 @@ export default async function LearnTopicPage({
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
+
+  // Topics with authored lessons show the unit; the old chat stays reachable.
+  const hasLessons = topicHasLessons(topic.id);
+  if (hasLessons && chat !== "1" && !isReview) {
+    return <UnitOverview topic={topic} supabase={supabase} userId={user.id} />;
+  }
 
   const fallbackInitialUserMessage = isReview
     ? `I'd like a quick review of "${topic.title}" — 2–3 questions to check it's still fresh.`
@@ -66,36 +73,14 @@ export default async function LearnTopicPage({
   if (latestSession) {
     const { data: rows } = await supabase
       .from("tutor_messages")
-      .select("id, role, ciphertext_b64, nonce_b64, created_at")
+      .select("id, role, content, created_at")
       .eq("session_id", latestSession.id)
       .order("created_at", { ascending: true })
       .order("id", { ascending: true });
 
     storedMessages = (rows ?? []).map((row) => {
-      let plaintext = "";
-      let parts: StoredTutorMessage["parts"] = [];
-      try {
-        const parsed = deserializeStoredTutorMessage(
-          decryptMessage({
-            ciphertext: Buffer.from(row.ciphertext_b64, "base64"),
-            nonce: Buffer.from(row.nonce_b64, "base64"),
-          }),
-        );
-        plaintext = parsed.plaintext;
-        parts = parsed.parts;
-      } catch (err) {
-        plaintext = `[previous message unavailable: ${
-          err instanceof Error ? err.message : "decryption failed"
-        }]`;
-        parts = [{ type: "text", text: plaintext, state: "done" }];
-      }
-
-      return {
-        id: row.id,
-        role: row.role,
-        plaintext,
-        parts,
-      };
+      const { plaintext, parts } = deserializeStoredTutorMessage(row.content ?? "");
+      return { id: row.id, role: row.role, plaintext, parts };
     });
   }
 
@@ -118,6 +103,19 @@ export default async function LearnTopicPage({
 
   return (
     <div className="space-y-8">
+      {hasLessons ? (
+        <p className="rounded-md border border-indigo-300 bg-indigo-50 px-3 py-2 text-sm dark:border-indigo-800 dark:bg-indigo-950/40">
+          This is your earlier chat thread. The topic now has interactive lessons:{" "}
+          <Link href={`/learn/${topic.id}`} className="font-medium underline">
+            go to the lessons
+          </Link>
+          .
+        </p>
+      ) : (
+        <p className="rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-600 dark:border-neutral-800 dark:bg-neutral-900 dark:text-neutral-400">
+          Interactive lessons for this topic aren&apos;t written yet. Until then, you can learn it with the AI tutor below.
+        </p>
+      )}
       <header className="space-y-3">
         <div className="flex items-center gap-2 text-xs uppercase tracking-widest text-neutral-500">
           <Link href="/dashboard" className="hover:underline">
